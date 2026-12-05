@@ -46,33 +46,40 @@ $("#goCheckout").addEventListener("click",()=>{$("#cartItems").hidden=true;$("#c
 $("#backCart").addEventListener("click",()=>{$("#checkoutForm").hidden=true;$("#cartItems").hidden=false;$("#cartEmpty").hidden=cartCount()>0;$("#cartFoot").hidden=false});
 $("#applyPromo").addEventListener("click",async()=>{const code=$("#promoInput").value.trim().toUpperCase();if(!code){setPromoFeedback("Masukkan kode promo terlebih dahulu.","error");return}if(!cartCount()){setPromoFeedback("Isi keranjang dulu sebelum memakai promo.","error");return}if(!supabaseReady()){setPromoFeedback("Promo belum aktif: database belum disambungkan. Admin perlu menyelesaikan setup Supabase.","error");return}const btn=$("#applyPromo");btn.disabled=true;btn.textContent="Checking…";try{const result=await rpc("preview_promo",{p_code:code,p_subtotal:subtotalNow()});if(!result.valid)throw new Error(result.message||"Kode promo tidak valid atau sudah tidak berlaku.");appliedPromo={code,discount_type:result.discount_type,discount_value:Number(result.discount_value)};setPromoFeedback(`${code} berhasil digunakan! Kamu hemat ${money(discountNow())}.`,"success");renderCart()}catch(err){appliedPromo=null;setPromoFeedback(err.message||"Kode promo tidak dapat digunakan.","error");renderCart()}finally{btn.disabled=false;btn.textContent="Apply"}});
 $("#promoInput").addEventListener("input",()=>{if(appliedPromo){appliedPromo=null;renderCart()}});
-async function uploadPaymentProof(file){if(!file)throw new Error("Pilih bukti pembayaran terlebih dahulu.");if(file.size>5*1024*1024)throw new Error("Ukuran bukti pembayaran maksimal 5 MB.");const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};const ext=allowed[file.type];if(!ext)throw new Error("Format bukti pembayaran harus JPG, PNG, atau WebP.");const path=Date.now()+"-"+crypto.randomUUID()+"."+ext;const response=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/storage/v1/object/payment-proofs/"+path,{method:"POST",headers:{"apikey":config.supabaseAnonKey,"Authorization":"Bearer "+config.supabaseAnonKey,"Content-Type":file.type,"x-upsert":"false"},body:file});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.message||"Bukti pembayaran gagal diunggah. Coba lagi.");return path}
 function updateFulfillmentFields(){const type=$("#fulfillmentType").value;const isPickup=type==="pickup";$("#addressField").hidden=isPickup;$("#customerAddress").required=!isPickup;$("#pickupInfo").hidden=!isPickup;$("#shippingField").hidden=type!=="out_of_town";$("#shippingCarrier").required=type==="out_of_town";updateShippingLink()}
 function updateShippingLink(){const carrier=$("#shippingCarrier").value;const link=$("#shippingLink");link.href=carrier==="shopee"?"https://id.shp.ee/n3VP13Ef":"https://jet.co.id/rates";link.textContent=carrier==="shopee"?"Buka checkout ongkir Shopee ↗":"Cek tarif J&T ↗"}
 $("#fulfillmentType").addEventListener("change",updateFulfillmentFields);$("#shippingCarrier").addEventListener("change",updateShippingLink);
 const todayLocal=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})();$("#scheduledDate").min=todayLocal;
-const qrisImage=$("#qrisImage");qrisImage.addEventListener("load",()=>{qrisImage.hidden=false;$("#qrisPlaceholder").hidden=true;$("#submitOrder").disabled=false;$("#submitOrder").textContent="Kirim pesanan & bukti ke WhatsApp ↗"});qrisImage.addEventListener("error",()=>{qrisImage.hidden=true;$("#qrisPlaceholder").hidden=false;$("#submitOrder").disabled=true;$("#submitOrder").textContent="Menunggu QRIS resmi"});if(qrisImage.complete&&qrisImage.naturalWidth){qrisImage.hidden=false;$("#qrisPlaceholder").hidden=true;$("#submitOrder").disabled=false;$("#submitOrder").textContent="Kirim pesanan & bukti ke WhatsApp ↗"}updateFulfillmentFields();
+const qrisImage=$("#qrisImage");
+function enableCheckout(){
+  $("#submitOrder").disabled=false;
+  $("#submitOrder").textContent="Lanjut ke WhatsApp untuk konfirmasi ↗";
+}
+qrisImage.addEventListener("load",enableCheckout);
+qrisImage.addEventListener("error",()=>{
+  $("#submitOrder").disabled=true;
+  $("#submitOrder").textContent="QRIS belum dapat dimuat";
+  $("#checkoutStatus").textContent="Gambar QRIS belum berhasil dimuat. Muat ulang halaman atau hubungi admin DalBbang.";
+});
+if(qrisImage.complete && qrisImage.naturalWidth)enableCheckout();
+updateFulfillmentFields();
 $("#checkoutForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!cartCount())return;
   if(!supabaseReady()){
-    $("#checkoutStatus").textContent="Database belum tersambung. Admin perlu menyelesaikan setup Supabase.";
+    $("#checkoutStatus").textContent="Database belum tersambung. Silakan hubungi admin DalBbang.";
     return;
   }
-  const form=e.currentTarget,submit=e.submitter;
-  const data=new FormData(form),file=$("#paymentProof").files[0];
+  const form=e.currentTarget,submit=$("#submitOrder");
+  const data=new FormData(form);
   const type=data.get("fulfillmentType");
   const carrier=type==="out_of_town"?data.get("shippingCarrier"):null;
   const address=type==="pickup"?"":String(data.get("customerAddress")||"").trim();
   const items=products.filter(p=>cart[p.id]).map(p=>({id:p.id,quantity:cart[p.id]}));
-  if(!file){$("#checkoutStatus").textContent="Pilih bukti pembayaran terlebih dahulu.";return}
-  if(file.size>5*1024*1024){$("#checkoutStatus").textContent="Ukuran bukti pembayaran maksimal 5 MB.";return}
   submit.disabled=true;
   submit.textContent="Menyimpan pesanan…";
-  $("#checkoutStatus").textContent="Menyimpan pesanan dan menyiapkan bukti pembayaran…";
+  $("#checkoutStatus").textContent="Mencatat pesanan sebelum membuka WhatsApp…";
   try{
-    // Keep a private backup copy in Supabase, then share the original local file to WhatsApp.
-    const proofPath=await uploadPaymentProof(file);
     const result=await rpc("create_order_with_promo",{
       p_customer_name:String(data.get("customerName")).trim(),
       p_customer_phone:String(data.get("customerPhone")).trim(),
@@ -83,64 +90,35 @@ $("#checkoutForm").addEventListener("submit",async e=>{
       p_scheduled_date:data.get("scheduledDate"),
       p_fulfillment_type:type,
       p_shipping_carrier:carrier,
-      p_payment_proof_path:proofPath
+      p_payment_proof_path:null
     });
-    if(!result.success)throw new Error(result.message||"Pesanan belum berhasil dibuat.");
+    if(!result.success)throw new Error(result.message||"Pesanan belum berhasil dicatat.");
     const fulfillmentLabel=type==="pickup"?"Self pickup":type==="out_of_town"?"Pengiriman luar kota ("+(carrier==="jnt"?"J&T":"Shopee")+")":"Delivery lokal (gratis ongkir)";
     const itemLines=products.filter(p=>cart[p.id]).map(p=>"- "+p.name+" x"+cart[p.id]+" = "+money(p.price*cart[p.id]));
     const msg=[
-      "Halo DalBbang! Aku MoonBbie, mau konfirmasi pesanan dan pembayaran QRIS.",
+      "Halo DalBbang! Aku MoonBbie, mau konfirmasi pesanan.",
       "Order ID: "+result.order_code,
       "Nama: "+data.get("customerName"),
       "WhatsApp: "+data.get("customerPhone"),
       "Tanggal pesanan: "+data.get("scheduledDate"),
       "Metode: "+fulfillmentLabel,
       ...(address?["Alamat: "+address]:[]),
+      ...(type==="pickup"?["Lokasi pickup: https://maps.app.goo.gl/5GjiQ2cvMRT4oFPK8"]:[]),
       "Pesanan:",...itemLines,
       "Subtotal: "+money(result.subtotal),
       ...(Number(result.discount)>0?["Diskon: -"+money(result.discount)]:[]),
-      "Total cookies: "+money(result.total),
-      "Status: Menunggu verifikasi pembayaran",
-      "Bukti pembayaran QRIS aku lampirkan di chat ini."
+      "Total pembayaran cookies: "+money(result.total),
+      "Status: Menunggu verifikasi pembayaran.",
+      "Aku akan melampirkan screenshot bukti pembayaran QRIS di chat ini."
     ].join("\n");
     const wa="https://wa.me/"+(config.whatsappNumber||"").replace(/\D/g,"")+"?text="+encodeURIComponent(msg);
-
-    // Web Share API hands the selected image file to the device share sheet (choose WhatsApp there).
-    let shared=false;
-    if(navigator.share && navigator.canShare){
-      try{
-        const shareData={title:"Bukti pembayaran DalBbang "+result.order_code,text:msg,files:[file]};
-        if(navigator.canShare({files:[file]})){
-          await navigator.share(shareData);
-          shared=true;
-        }
-      }catch(shareError){
-        console.info("File share was not completed; showing WhatsApp fallback.",shareError);
-      }
-    }
-
+    $("#checkoutStatus").textContent="Pesanan "+result.order_code+" berhasil dicatat. Membuka WhatsApp DalBbang… Setelah chat terbuka, lampirkan screenshot bukti pembayaran QRIS lalu tekan Kirim.";
     cart={};appliedPromo=null;renderProducts();renderCart();
-    submit.disabled=true;
-    submit.textContent="Pesanan sudah dicatat";
-    if(shared){
-      $("#checkoutStatus").textContent="Pesanan "+result.order_code+" berhasil dicatat. File bukti sudah dibagikan melalui menu berbagi perangkat. Pastikan memilih WhatsApp dan mengirim chat-nya.";
-      form.reset();
-      updateFulfillmentFields();
-    }else{
-      const status=$("#checkoutStatus");
-      status.textContent="Pesanan "+result.order_code+" berhasil dicatat. Browser ini belum bisa mengirim file langsung. Tekan tautan WhatsApp di bawah, lalu lampirkan file bukti pembayaran yang tadi dipilih.";
-      const link=document.createElement("a");
-      link.href=wa;link.target="_blank";link.rel="noopener";link.textContent="Buka WhatsApp DalBbang ↗";
-      status.append(document.createElement("br"),link);
-      const help=document.createElement("small");
-      help.className="field-help";
-      help.textContent="WhatsApp tidak mengizinkan website menempelkan file otomatis lewat tautan biasa. Pilih file bukti yang sama saat WhatsApp terbuka.";
-      status.append(document.createElement("br"),help);
-    }
+    window.location.href=wa;
   }catch(err){
-    $("#checkoutStatus").textContent=err.message||"Ada kendala saat mengirim pesanan. Coba lagi.";
+    $("#checkoutStatus").textContent=(err.message||"Ada kendala saat mencatat pesanan.")+" Jika baru mengganti alur pembayaran, jalankan file supabase-v2-whatsapp-checkout.sql di Supabase SQL Editor.";
     submit.disabled=false;
-    submit.textContent="Kirim pesanan & bukti ke WhatsApp ↗";
+    submit.textContent="Coba lagi";
   }
 });
 $("#menuToggle").addEventListener("click",()=>{const opened=$("#nav").classList.toggle("nav-open");$("#menuToggle").setAttribute("aria-expanded",String(opened))});$("#nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("#nav").classList.remove("nav-open");$("#menuToggle").setAttribute("aria-expanded","false")}));document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});$("#year").textContent=new Date().getFullYear();if(!supabaseReady())setPromoFeedback("Promo code akan aktif setelah database Supabase disambungkan.");renderProducts();renderCart();

@@ -1,6 +1,6 @@
 # DalBbang Online Cookie Shop — Website v2
 
-Website statis untuk GitHub Pages dengan katalog cookies, keranjang mengambang, promo Supabase, tanggal pemesanan, pilihan penerimaan, QRIS, dan upload bukti pembayaran.
+Website statis untuk GitHub Pages dengan katalog cookies, keranjang mengambang, promo Supabase, tanggal pemesanan, pilihan penerimaan, QRIS, dan konfirmasi pembayaran melalui WhatsApp.
 
 ## Isi upgrade v2
 - Keranjang mengambang di layar HP dan kontrol jumlah `− 1 +` langsung di kartu produk.
@@ -8,7 +8,8 @@ Website statis untuk GitHub Pages dengan katalog cookies, keranjang mengambang, 
 - Pilihan delivery lokal gratis, self pickup, atau pengiriman luar kota.
 - Pengiriman luar kota menyediakan tautan cek tarif J&T dan tautan checkout ongkir Shopee. Biaya kirim luar kota dikonfirmasi admin dan dibayar terpisah.
 - QRIS resmi DalBbang ditampilkan dari `assets/qris-dalbbang.webp`.
-- Customer wajib upload bukti pembayaran. Pesanan disimpan sebagai `pending_verification` sampai admin memeriksa pembayaran.
+- Setelah checkout, detail pesanan otomatis dibuka di WhatsApp DalBbang. Customer melampirkan screenshot bukti pembayaran langsung di chat WhatsApp.
+- Pesanan dicatat di Supabase sebagai `pending_verification`; admin memeriksa bukti pembayaran yang dikirim di WhatsApp.
 - Order ID otomatis berformat `DBYYYYMMDD-001`, urutan harian tidak dibatasi kapasitas pesanan.
 - Promo tetap divalidasi dan dihitung di Supabase; tidak bisa menggabungkan lebih dari satu kode.
 
@@ -17,9 +18,10 @@ Project URL dan publishable key sudah diisi di `config.js` menggunakan nilai yan
 
 1. Buka Supabase → SQL Editor.
 2. Jika database promo belum pernah disiapkan, jalankan seluruh isi `supabase-setup.sql` terlebih dahulu.
-3. Jalankan seluruh isi `supabase-v2-upgrade.sql` satu kali untuk menambahkan kolom jadwal, metode penerimaan, status pembayaran, nomor order harian, dan bucket bukti pembayaran.
-4. Di Table Editor → `public.promos`, kelola voucher. Tipe diskon `percent` untuk persentase dan `fixed` untuk nominal rupiah. `max_uses` adalah total kuota.
-5. Di Supabase Storage, bucket `payment-proofs` dibuat otomatis oleh migration. Bukti pembayaran bersifat private.
+3. Jalankan seluruh isi `supabase-v2-upgrade.sql` satu kali untuk menambahkan kolom jadwal, metode penerimaan, status pembayaran, dan nomor order harian.
+4. Jika sebelumnya sudah menjalankan SQL v2 yang lama, jalankan `supabase-v2-whatsapp-checkout.sql` satu kali agar bukti pembayaran tidak lagi diwajibkan di Supabase Storage.
+5. Di Table Editor → `public.promos`, kelola voucher. Tipe diskon `percent` untuk persentase dan `fixed` untuk nominal rupiah. `max_uses` adalah total kuota.
+
 
 ## Contoh tambah voucher di masa depan
 Persentase:
@@ -37,7 +39,7 @@ values ('HEMAT5000','fixed',5000,100,0,0,now(),'2027-12-31 23:59:59+07',true);
 Jalankan SQL contoh hanya saat ingin membuat kode voucher baru. Jangan jalankan ulang jika kode yang sama sudah ada.
 
 ## Penting tentang QRIS dan verifikasi
-QRIS yang dipasang adalah gambar poster yang diberikan pemilik. Nominal pembayaran tetap harus dimasukkan pelanggan sesuai total cookies pada halaman checkout. Website tidak membuat QRIS dinamis dan tidak otomatis mengetahui apakah pembayaran berhasil. Admin wajib memeriksa bukti pembayaran di Supabase Storage sebelum mengubah status order menjadi verified.
+QRIS yang dipasang adalah gambar poster yang diberikan pemilik. Nominal pembayaran tetap harus dimasukkan pelanggan sesuai total cookies pada halaman checkout. Website tidak membuat QRIS dinamis dan tidak otomatis mengetahui apakah pembayaran berhasil. Admin memeriksa screenshot bukti pembayaran yang dikirim customer melalui WhatsApp sebelum mengubah status order menjadi verified.
 
 ## Upload ke GitHub Pages
 1. Ekstrak ZIP ini.
@@ -59,3 +61,10 @@ Extract the ZIP and upload **all files and folders inside it** to the repository
 - `assets/logo-dalbbang.webp` uses the latest illustrated logo.
 - `assets/logo-tulisan.webp` is the latest horizontal wordmark used in the site header.
 - Hero greeting is updated to **Hi, MoonBbies!**
+
+## Alur pembayaran WhatsApp (pembaruan)
+- QRIS resmi ditampilkan satu kali; tidak ada kotak placeholder kosong.
+- Tombol checkout mencatat order dan membuka WhatsApp DalBbang dengan detail pesanan yang sudah terisi.
+- Customer perlu melampirkan screenshot bukti pembayaran secara manual di chat WhatsApp, karena tautan WhatsApp biasa tidak bisa otomatis menyertakan file dari perangkat.
+- Website tidak lagi mengunggah file ke bucket `payment-proofs`, sehingga error `Bucket not found` tidak muncul lagi.
+- Jika sebelumnya sudah menjalankan SQL v2 lama, jalankan `supabase-v2-whatsapp-checkout.sql` di Supabase SQL Editor sebelum menggunakan checkout versi ini.

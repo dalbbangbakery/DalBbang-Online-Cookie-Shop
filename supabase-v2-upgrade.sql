@@ -16,17 +16,6 @@ create table if not exists public.order_daily_sequences (
 );
 alter table public.order_daily_sequences enable row level security;
 
--- Private bucket: customers may upload proof images; public listing/reading is disabled.
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('payment-proofs','payment-proofs',false,5242880,array['image/jpeg','image/png','image/webp'])
-on conflict (id) do update set public=false, file_size_limit=5242880,
-  allowed_mime_types=array['image/jpeg','image/png','image/webp'];
-
-drop policy if exists "DalBbang customers upload payment proofs" on storage.objects;
-create policy "DalBbang customers upload payment proofs"
-on storage.objects for insert to anon, authenticated
-with check (bucket_id = 'payment-proofs');
-
 drop function if exists public.create_order_with_promo(text,text,text,text,jsonb,text);
 
 create or replace function public.create_order_with_promo(
@@ -74,15 +63,6 @@ begin
   if p_fulfillment_type='out_of_town'
      and coalesce(p_shipping_carrier,'') not in ('jnt','shopee') then
     raise exception 'Pilih J&T atau Shopee untuk pengiriman luar kota.';
-  end if;
-  if trim(coalesce(p_payment_proof_path,''))='' then
-    raise exception 'Bukti pembayaran QRIS wajib diunggah.';
-  end if;
-  if p_payment_proof_path not like '%.jpg'
-     and p_payment_proof_path not like '%.jpeg'
-     and p_payment_proof_path not like '%.png'
-     and p_payment_proof_path not like '%.webp' then
-    raise exception 'Format bukti pembayaran tidak didukung.';
   end if;
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items)=0 then
     raise exception 'Keranjang masih kosong.';
