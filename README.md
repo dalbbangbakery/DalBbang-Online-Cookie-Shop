@@ -220,3 +220,20 @@ Google OAuth is intended for MoonBbies customers. Admins should use their existi
 - The dashboard remains protected by Supabase Auth and `public.admin_users`; the link itself does not grant access. Only active owner/staff accounts mapped in `admin_users` can enter.
 - Direct URL: `https://YOUR-GITHUB-PAGES-URL/admin.html`.
 - Customer accounts and guest checkout remain available; no Google OAuth configuration is required for team login.
+
+
+## DalBbang v2.3.3 — Order sync, checkout persistence, voucher visibility
+
+### Website update
+- Replace the root GitHub Pages files with the contents of this release ZIP.
+- Storefront checkout now retains cart, customer fields, fulfillment, payment method, and voucher state through refreshes and app switching.
+- After an order is successfully recorded, the same order remains visible in checkout and submission is locked to prevent accidental duplicate orders. Use **Mulai pesanan baru** only when starting a separate order.
+- Admin order and voucher loaders include a compatibility fallback when archive metadata columns are missing; the recommended database migration below installs those columns and reasserts admin-only RLS policies.
+
+### Supabase migration
+1. Open Supabase → SQL Editor.
+2. Run `dalbbang-v2.3.3-order-sync-persistence.sql` once. It is safe to re-run and does not delete existing orders or vouchers.
+3. Reload the admin dashboard and sign in again.
+4. Open Pesanan and Voucher, then press Refresh.
+
+If the dashboard still shows no orders after this migration, check that the order exists in Table Editor → `public.orders` and that the signed-in team user's UUID exists as an active row in `public.admin_users`. The dashboard intentionally uses admin-only RLS; do not expose order data to the anon role or place a service-role key in the website.

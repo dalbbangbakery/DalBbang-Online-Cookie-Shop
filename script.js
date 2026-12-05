@@ -4,7 +4,7 @@ const grid=$("#productGrid"), cartItemsEl=$("#cartItems");
 const money=n=>"Rp"+Number(n||0).toLocaleString("id-ID");
 const products=window.DALBBANG_PRODUCTS||[];
 const config=window.DALBBANG_CONFIG||{};
-let cart={}, activeFilter="all", appliedPromo=null;
+let cart={}, activeFilter="all", appliedPromo=null, submittedOrder=null;
 const CHECKOUT_STORAGE_KEY="dalbbang_checkout_v22";
 // Keep a one-time compatibility path for carts saved by v2.1.
 const LEGACY_CHECKOUT_STORAGE_KEY="dalbbang_checkout_v21";
@@ -13,7 +13,7 @@ function saveCheckoutState(){
   const form=$("#checkoutForm"); if(!form)return;
   const fields={}; new FormData(form).forEach((v,k)=>{fields[k]=v});
   const payment=document.querySelector('input[name="paymentMethod"]:checked');
-  try{localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify({cart,fields,promoInput:$("#promoInput")?.value||"",paymentMethod:payment?.value||"qris",appliedPromo,checkoutOpen:!form.hidden,savedAt:Date.now()}));}catch(e){}
+  try{localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify({cart,fields,promoInput:$("#promoInput")?.value||"",paymentMethod:payment?.value||"qris",appliedPromo,checkoutOpen:!form.hidden,submittedOrder,savedAt:Date.now()}));}catch(e){}
 }
 function restoreCheckoutState(){
   try{const saved=JSON.parse(localStorage.getItem(CHECKOUT_STORAGE_KEY)||localStorage.getItem(LEGACY_CHECKOUT_STORAGE_KEY)||"null");if(!saved)return;
@@ -21,13 +21,16 @@ function restoreCheckoutState(){
       const valid={}; Object.entries(saved.cart).forEach(([id,qty])=>{const product=products.find(p=>p.id===id);const n=Math.floor(Number(qty));if(product&&Number.isFinite(n)&&n>0)valid[id]=Number.isInteger(product.stock)&&product.stock!==null?Math.min(n,product.stock):Math.min(n,99)});cart=valid;
     }
     if(saved.appliedPromo)appliedPromo=saved.appliedPromo;
+    submittedOrder=saved.submittedOrder||null;
     if(saved.promoInput!==undefined)$("#promoInput").value=saved.promoInput;
     Object.entries(saved.fields||{}).forEach(([k,v])=>{const el=$(`[name="${CSS.escape(k)}"]`);if(el)el.value=v});
     const radio=document.querySelector(`input[name="paymentMethod"][value="${saved.paymentMethod||"qris"}"]`);if(radio)radio.checked=true;
-    if(saved.checkoutOpen){$("#cartItems").hidden=true;$("#cartEmpty").hidden=true;$("#cartFoot").hidden=true;$("#checkoutForm").hidden=false;}
+    if(saved.checkoutOpen||submittedOrder){$("#cartItems").hidden=true;$("#cartEmpty").hidden=true;$("#cartFoot").hidden=true;$("#checkoutForm").hidden=false;}
+    if(submittedOrder){const status=$("#checkoutStatus");if(status)status.textContent=`Pesanan ${submittedOrder.order_code} sudah tercatat. Detail checkout tetap disimpan di perangkat ini. Selesaikan pembayaran/kirim bukti melalui WhatsApp. Jangan tekan buat pesanan lagi untuk order yang sama.`;const submit=$("#submitOrder");if(submit){submit.disabled=true;submit.textContent="Pesanan sudah tercatat";}const resume=$("#newOrderButton");if(resume)resume.hidden=false;}
   }catch(e){}
 }
-function clearCheckoutState(){try{localStorage.removeItem(CHECKOUT_STORAGE_KEY);localStorage.removeItem(LEGACY_CHECKOUT_STORAGE_KEY)}catch(e){}}
+function clearCheckoutState(){submittedOrder=null;try{localStorage.removeItem(CHECKOUT_STORAGE_KEY);localStorage.removeItem(LEGACY_CHECKOUT_STORAGE_KEY)}catch(e){}}
+function startFreshOrder(){if(!confirm("Mulai pesanan baru? Data checkout dan keranjang yang tersimpan akan dibersihkan."))return;cart={};appliedPromo=null;submittedOrder=null;clearCheckoutState();const form=$("#checkoutForm");if(form)form.reset();$("#checkoutForm").hidden=true;$("#cartItems").hidden=false;$("#cartEmpty").hidden=false;$("#cartFoot").hidden=false;$("#newOrderButton").hidden=true;$("#checkoutStatus").textContent="";$("#submitOrder").disabled=false;renderProducts();renderCart();saveCheckoutState();}
 window.addEventListener("pagehide",saveCheckoutState);
 window.addEventListener("beforeunload",saveCheckoutState);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveCheckoutState()});
@@ -174,7 +177,7 @@ $("#applyPromo").addEventListener("click",async()=>{const code=$("#promoInput").
 $("#promoInput").addEventListener("input",()=>{if(appliedPromo){appliedPromo=null;renderCart()}saveCheckoutState()});
 $("#checkoutForm").addEventListener("input",saveCheckoutState);
 $("#checkoutForm").addEventListener("change",saveCheckoutState);
-function updatePaymentMethod(){const method=document.querySelector('input[name="paymentMethod"]:checked')?.value||"qris";const isQris=method==="qris";$("#qrisPaymentDetails").hidden=!isQris;$("#cashPaymentDetails").hidden=isQris;const allowedCash=$("#fulfillmentType").value!=="out_of_town";$("#cashChoice").hidden=!allowedCash;if(!allowedCash&&method==="cash"){document.querySelector('input[name="paymentMethod"][value="qris"]').checked=true;$("#qrisPaymentDetails").hidden=false;$("#cashPaymentDetails").hidden=true;}const qris=document.querySelector('input[name="paymentMethod"]:checked')?.value==="qris";$("#submitOrder").disabled=qris&&!qrisImage.naturalWidth;$("#submitOrder").textContent=qris?"Lanjut ke WhatsApp untuk konfirmasi ↗":"Buat pesanan cash ↗";saveCheckoutState()}
+function updatePaymentMethod(){const method=document.querySelector('input[name="paymentMethod"]:checked')?.value||"qris";const isQris=method==="qris";$("#qrisPaymentDetails").hidden=!isQris;$("#cashPaymentDetails").hidden=isQris;const allowedCash=$("#fulfillmentType").value!=="out_of_town";$("#cashChoice").hidden=!allowedCash;if(!allowedCash&&method==="cash"){document.querySelector('input[name="paymentMethod"][value="qris"]').checked=true;$("#qrisPaymentDetails").hidden=false;$("#cashPaymentDetails").hidden=true;}const qris=document.querySelector('input[name="paymentMethod"]:checked')?.value==="qris";if(submittedOrder){$("#submitOrder").disabled=true;$("#submitOrder").textContent="Pesanan sudah tercatat";}else{$("#submitOrder").disabled=qris&&!qrisImage.naturalWidth;$("#submitOrder").textContent=qris?"Lanjut ke WhatsApp untuk konfirmasi ↗":"Buat pesanan cash ↗";}saveCheckoutState()}
 document.querySelectorAll('input[name="paymentMethod"]').forEach(el=>el.addEventListener("change",updatePaymentMethod));
 function updateFulfillmentFields(){const type=$("#fulfillmentType").value;const isPickup=type==="pickup";$("#addressField").hidden=isPickup;$("#customerAddress").required=!isPickup;$("#pickupInfo").hidden=!isPickup;$("#shippingField").hidden=type!=="out_of_town";$("#shippingCarrier").required=type==="out_of_town";updateShippingLink();updatePaymentMethod()}
 function updateShippingLink(){const carrier=$("#shippingCarrier").value;const link=$("#shippingLink");link.href=carrier==="shopee"?"https://id.shp.ee/n3VP13Ef":"https://jet.co.id/rates";link.textContent=carrier==="shopee"?"Buka checkout ongkir Shopee ↗":"Cek tarif J&T ↗"}
@@ -187,6 +190,7 @@ qrisImage.addEventListener("error",()=>{if(document.querySelector('input[name="p
 if(qrisImage.complete && qrisImage.naturalWidth)enableCheckout();
 $("#checkoutForm").addEventListener("submit",async e=>{
   e.preventDefault();
+  if(submittedOrder){$("#checkoutStatus").textContent="Pesanan ini sudah tercatat dengan Order ID "+submittedOrder.order_code+". Mulai pesanan baru jika ingin checkout lagi.";return;}
   if(!cartCount())return;
   if(!supabaseReady()){
     $("#checkoutStatus").textContent="Database belum tersambung. Silakan hubungi admin DalBbang.";
@@ -238,7 +242,11 @@ $("#checkoutForm").addEventListener("submit",async e=>{
     ].join("\n");
     const wa="https://wa.me/"+(config.whatsappNumber||"").replace(/\D/g,"")+"?text="+encodeURIComponent(msg);
     $("#checkoutStatus").textContent="Pesanan "+result.order_code+" berhasil dicatat. Membuka WhatsApp DalBbang… "+(paymentMethod==="qris"?"Lampirkan screenshot bukti pembayaran QRIS di chat.":"Admin akan mengonfirmasi pesanan cash.");
-    cart={};appliedPromo=null;clearCheckoutState();renderProducts();renderCart();
+    submittedOrder={order_code:result.order_code,created_at:new Date().toISOString(),payment_method:paymentMethod};
+    saveCheckoutState();
+    submit.disabled=true;submit.textContent="Pesanan sudah tercatat";
+    $("#newOrderButton").hidden=false;
+    renderProducts();renderCart();
     window.location.href=wa;
   }catch(err){
     $("#checkoutStatus").textContent=(err.message||"Ada kendala saat mencatat pesanan.")+" Jika baru memasang Dashboard v2.1, jalankan file dalbbang-v2.1-admin-inventory-payment.sql di Supabase SQL Editor.";
@@ -246,6 +254,7 @@ $("#checkoutForm").addEventListener("submit",async e=>{
     submit.textContent="Coba lagi";
   }
 });
+$("#newOrderButton")?.addEventListener("click",startFreshOrder);
 $("#menuToggle").addEventListener("click",()=>{const opened=$("#nav").classList.toggle("nav-open");$("#menuToggle").setAttribute("aria-expanded",String(opened))});$("#nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("#nav").classList.remove("nav-open");$("#menuToggle").setAttribute("aria-expanded","false")}));document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});$("#year").textContent=new Date().getFullYear();async function loadInventory(){try{products.forEach(p=>p.active=false);const rows=await rpc("public_product_inventory",{});(rows||[]).forEach(row=>{const p=products.find(x=>x.id===row.id);if(p){p.stock=row.stock===null?null:Number(row.stock);p.active=row.active!==false;}});inventoryReady=true;renderProducts()}catch(e){products.forEach(p=>p.active=true);console.warn("Inventory not loaded; storefront will use catalog defaults.",e);renderProducts()}}
 restoreCheckoutState();
 restoreMemberSession();
