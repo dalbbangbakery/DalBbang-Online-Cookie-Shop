@@ -52,3 +52,10 @@ Untuk template yang lebih gampang diedit, buka `voucher-template.sql`. Pilih tem
 
 ## Important: upload the complete website
 Extract the ZIP and upload **all files and folders inside it** to the repository root. Do not upload only `index.html`, `styles.css`, and `script.js`. The `assets/` folder is required and contains `logo-dalbbang.webp`, `dal.webp`, `bbang.webp`, `qris-dalbbang.webp`, and all product photos. Keep the folder name lowercase exactly as shown.
+
+
+## Brand asset refresh
+- `assets/bbang.webp` and `assets/dal.webp` use the latest supplied character artwork.
+- `assets/logo-dalbbang.webp` uses the latest illustrated logo.
+- `assets/logo-tulisan.webp` is the latest horizontal wordmark used in the site header.
+- Hero greeting is updated to **Hi, MoonBbies!**
