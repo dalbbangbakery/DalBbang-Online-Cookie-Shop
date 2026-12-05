@@ -68,3 +68,7 @@ Extract the ZIP and upload **all files and folders inside it** to the repository
 - Customer perlu melampirkan screenshot bukti pembayaran secara manual di chat WhatsApp, karena tautan WhatsApp biasa tidak bisa otomatis menyertakan file dari perangkat.
 - Website tidak lagi mengunggah file ke bucket `payment-proofs`, sehingga error `Bucket not found` tidak muncul lagi.
 - Jika sebelumnya sudah menjalankan SQL v2 lama, jalankan `supabase-v2-whatsapp-checkout.sql` di Supabase SQL Editor sebelum menggunakan checkout versi ini.
+
+
+## Perbaikan error `order_daily_sequences` (jika muncul)
+Jika checkout menampilkan `relation "public.order_daily_sequences" does not exist`, buka Supabase → SQL Editor dan jalankan seluruh isi file `supabase-v2-order-sequence-fix.sql`. File ini membuat tabel penghitung nomor order harian dengan aman dan dapat dijalankan ulang. Setelah muncul `Success`, refresh website dan coba checkout lagi. Tidak perlu mengubah bucket Storage atau mengaktifkan upload bukti ke website; bukti pembayaran tetap dilampirkan manual di chat WhatsApp.

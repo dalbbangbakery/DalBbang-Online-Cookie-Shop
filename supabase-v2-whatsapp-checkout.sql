@@ -1,6 +1,15 @@
 -- DalBbang WhatsApp checkout update
 -- Run this ONCE in Supabase SQL Editor after deploying the updated website.
 -- Payment proof is no longer uploaded to Supabase Storage. Customers attach it manually in WhatsApp.
+-- Ensure the daily order-number counter exists even if the earlier v2 upgrade
+-- migration was skipped. Safe to run repeatedly.
+create table if not exists public.order_daily_sequences (
+  order_date date primary key,
+  last_number integer not null check (last_number > 0)
+);
+alter table public.order_daily_sequences enable row level security;
+revoke all on table public.order_daily_sequences from anon, authenticated;
+
 alter table public.orders alter column payment_proof_path drop not null;
 
 create or replace function public.create_order_with_promo(
