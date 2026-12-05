@@ -14,7 +14,7 @@
 <body>
   <div class="announcement">A little happiness is baking for you ♡</div>
   <header class="site-header">
-    <a class="brand" href="#home" aria-label="DalBbang home"><img src="assets/logo-dalbbang.webp" alt=""><span>DalBbang</span></a>
+    <a class="brand" href="#home" aria-label="DalBbang home"><img src="./assets/logo-dalbbang.webp" alt=""><span>DalBbang</span></a>
     <button class="menu-toggle" id="menuToggle" aria-label="Buka menu" aria-expanded="false">☰</button>
     <nav class="nav" id="nav">
       <a href="#home">Home</a><a href="#cookies">Our Cookies</a><a href="#story">Our Story</a>
@@ -32,10 +32,10 @@
       </div>
       <div class="hero-art" aria-label="Dal and Bbang, DalBbang mascots">
         <div class="sunburst"></div>
-        <div class="mascot-card mascot-bbang"><img src="assets/bbang.webp" alt="Bbang, karakter cowok DalBbang"></div>
-        <div class="mascot-card mascot-dal"><img src="assets/dal.webp" alt="Dal, karakter cewek DalBbang"></div>
+        <div class="mascot-card mascot-bbang"><img src="./assets/bbang.webp" alt="Bbang, karakter cowok DalBbang"></div>
+        <div class="mascot-card mascot-dal"><img src="./assets/dal.webp" alt="Dal, karakter cewek DalBbang"></div>
         <span class="spark spark-one">✦</span><span class="spark spark-two">♡</span>
-        <div class="hello-tag">Hi, cookie lover!</div>
+        <div class="hello-tag">Hi, MoonBbies!</div>
       </div>
     </section>
     <section class="trust-strip"><span>♡ Made with love</span><i>✦</i><span>Freshly baked</span><i>✦</i><span>Happy little treats</span></section>
@@ -65,7 +65,7 @@
 
     <section class="story-section" id="story">
       <div class="story-inner">
-        <div class="story-mascots"><img src="assets/dal.webp" alt="Dal"><img src="assets/bbang.webp" alt="Bbang"></div>
+        <div class="story-mascots"><img src="./assets/dal.webp" alt="Dal"><img src="./assets/bbang.webp" alt="Bbang"></div>
         <div><p class="eyebrow">A LITTLE ABOUT US</p><h2>Sweet moments<br>start with <em>DalBbang.</em></h2><p>We believe a cookie can turn an ordinary moment into a happy one. Dal and Bbang are here to share a little sweetness with you.</p></div>
       </div>
     </section>
@@ -90,7 +90,7 @@
       <label>Catatan pesanan <span class="optional">(opsional)</span><textarea name="orderNote" rows="2" placeholder="Patokan alamat atau request tambahan"></textarea></label>
       <section class="promo-box" aria-label="Promo code"><p class="eyebrow">A LITTLE EXTRA HAPPINESS</p><h4>Have a promo code?</h4><div class="promo-entry"><input id="promoInput" type="text" placeholder="Masukkan kode promo" autocomplete="off" maxlength="40"><button type="button" id="applyPromo">Apply</button></div><p class="promo-feedback" id="promoFeedback" role="status">Masukkan kode promo yang kamu punya.</p></section>
       <div class="checkout-breakdown"><div><span>Subtotal cookies</span><strong id="checkoutSubtotal">Rp0</strong></div><div id="discountRow" hidden><span>Diskon promo</span><strong id="discountAmount">−Rp0</strong></div><div class="grand-total"><span>Total cookies</span><strong id="checkoutTotal">Rp0</strong></div></div>
-      <section class="payment-box"><p class="eyebrow">PAYMENT TIME</p><h4>Bayar dengan QRIS</h4><p>Scan QRIS resmi DalBbang menggunakan aplikasi pembayaran pilihanmu. Masukkan nominal sesuai total cookies di atas.</p><div class="qris-placeholder" id="qrisPlaceholder"><span>♡</span><b>QRIS DalBbang</b><small>QRIS resmi akan ditampilkan di sini setelah aset dikonfirmasi.</small></div><img id="qrisImage" class="qris-image" src="assets/qris-dalbbang.webp" alt="QRIS resmi DalBbang" hidden><label class="upload-label">Upload bukti pembayaran<input type="file" id="paymentProof" name="paymentProof" accept="image/jpeg,image/png,image/webp" required><small class="field-help">JPG, PNG, atau WebP. Maksimal 5 MB.</small></label></section>
+      <section class="payment-box"><p class="eyebrow">PAYMENT TIME</p><h4>Bayar dengan QRIS</h4><p>Scan QRIS resmi DalBbang menggunakan aplikasi pembayaran pilihanmu. Masukkan nominal sesuai total cookies di atas. Ongkir luar kota dikonfirmasi terpisah oleh admin.</p><div class="qris-placeholder" id="qrisPlaceholder"><span>♡</span><b>QRIS DalBbang</b><small>QRIS resmi akan ditampilkan di sini setelah aset dikonfirmasi.</small></div><img id="qrisImage" class="qris-image" src="./assets/qris-dalbbang.webp" alt="QRIS resmi DalBbang" hidden><label class="upload-label">Pilih bukti pembayaran<input type="file" id="paymentProof" name="paymentProof" accept="image/jpeg,image/png,image/webp" required><small class="field-help">JPG, PNG, atau WebP. Maksimal 5 MB. File akan dibagikan melalui WhatsApp jika perangkat mendukungnya.</small></label></section>
       <button class="checkout-button" id="submitOrder" type="submit" disabled>Menunggu QRIS resmi</button>
       <small class="checkout-note" id="checkoutHint">Pesanan akan berstatus menunggu verifikasi admin. Pesanan belum dianggap lunas sebelum pembayaran diperiksa.</small>
       <p class="checkout-status" id="checkoutStatus" role="status"></p>
