@@ -237,3 +237,20 @@ Google OAuth is intended for MoonBbies customers. Admins should use their existi
 4. Open Pesanan and Voucher, then press Refresh.
 
 If the dashboard still shows no orders after this migration, check that the order exists in Table Editor → `public.orders` and that the signed-in team user's UUID exists as an active row in `public.admin_users`. The dashboard intentionally uses admin-only RLS; do not expose order data to the anon role or place a service-role key in the website.
+
+
+## DalBbang v2.3.4 — MoonBbies email confirmation + WhatsApp profile fix
+
+### Why this patch is needed
+- Signup now sends Supabase email confirmation back to the current GitHub Pages project path (`./?member=verified`) instead of the domain root, preventing a project-site 404.
+- The signup success notice explicitly tells customers to check Inbox and Spam/Promotions, verify email, then log in.
+- Fixes a frontend/database mismatch: the v2.3.3 frontend calls `ensure_moonbbie_profile(text,text)` and reads `phone_number`, while the original membership SQL only created a one-argument RPC and did not add the phone column.
+
+### Apply
+1. Run `dalbbang-v2.3.4-moonbbies-registration-fix.sql` in Supabase SQL Editor. It is non-destructive and safe to rerun.
+2. In Supabase → Authentication → URL Configuration, set **Site URL** to the exact public storefront URL. For a GitHub Pages project site, include the repository path (for example `https://dalbbangbakery.github.io/dalbbang-cookie-quiz/`, if that is the active repository URL).
+3. Add that same exact project URL to **Redirect URLs**. The app sends the confirmation redirect to the current project path with `?member=verified`; ensure the wildcard project path is also allowed if Supabase requires it (e.g. `https://dalbbangbakery.github.io/dalbbang-cookie-quiz/**`).
+4. Upload/replace the website files from this ZIP in the GitHub Pages publishing root. Preserve the `assets/` directory.
+5. Test with a new email address. Existing accounts that already verified can simply log in; no need to register again.
+
+Note: This frontend patch cannot change Supabase Auth URL Configuration automatically; that setting must be saved in the Supabase dashboard.

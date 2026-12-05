@@ -93,8 +93,16 @@ $("#memberAuthForm").addEventListener("submit",async e=>{
     let data;
     if(memberMode==="signup"){
       const displayName=String(form.get("displayName")||"").trim(),phoneNumber=String(form.get("phoneNumber")||"").trim();if(!displayName)throw new Error("Nama lengkap wajib diisi.");if(!phoneNumber)throw new Error("Nomor WhatsApp wajib diisi.");
-      data=await memberAuthRequest("/auth/v1/signup",{email:String(form.get("email")).trim(),password:String(form.get("password")),data:{display_name:displayName,phone_number:phoneNumber}});
-      if(!data.access_token){setMemberMessage("Akun berhasil dibuat. Periksa email untuk verifikasi, lalu login.");setMemberMode("login");return;}
+      // Send Supabase confirmation links back to this GitHub Pages project path,
+      // not the domain root (which may return GitHub Pages 404).
+      const emailRedirect = new URL("./?member=verified", window.location.href).href;
+      const signupEndpoint = "/auth/v1/signup?redirect_to=" + encodeURIComponent(emailRedirect);
+      data=await memberAuthRequest(signupEndpoint,{email:String(form.get("email")).trim(),password:String(form.get("password")),data:{display_name:displayName,phone_number:phoneNumber}});
+      if(!data.access_token){
+        setMemberMode("login");
+        setMemberMessage("Akun berhasil dibuat! Buka email dari Supabase untuk verifikasi akun MoonBbies. Cek juga folder Spam/Promosi. Setelah menekan tombol konfirmasi, kembali ke website ini lalu login menggunakan email dan password yang tadi didaftarkan.");
+        return;
+      }
     }else data=await memberAuthRequest("/auth/v1/token?grant_type=password",{email:String(form.get("email")).trim(),password:String(form.get("password"))});
     saveMemberSession(data);
     const adminCheck=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/rest/v1/admin_users?select=active,role&user_id=eq."+encodeURIComponent(data.user.id),{headers:memberHeaders()});
@@ -112,8 +120,16 @@ $("#memberGoogleLogin").addEventListener("click",()=>{
 $("#memberPhoneForm").addEventListener("submit",async e=>{
   e.preventDefault();const phone=String(new FormData(e.currentTarget).get("phoneNumber")||"").trim();const msg=$("#memberPhoneMessage");
   if(!phone){msg.textContent="Nomor WhatsApp wajib diisi.";return;}
-  try{const res=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/rest/v1/rpc/ensure_moonbbie_profile",{method:"POST",headers:memberHeaders(),body:JSON.stringify({p_display_name:memberSession.user?.user_metadata?.display_name||memberSession.user?.email?.split("@")[0]||"MoonBbie",p_phone_number:phone})});const result=await res.json().catch(()=>({}));if(!res.ok)throw new Error(result.message||"Nomor WhatsApp belum tersimpan.");memberSession.user.user_metadata={...(memberSession.user.user_metadata||{}),phone_number:phone};saveMemberSession(memberSession);await loadMemberAccount();}catch(err){msg.textContent=err.message;}
+  try{const res=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/rest/v1/rpc/ensure_moonbbie_profile",{method:"POST",headers:memberHeaders(),body:JSON.stringify({p_display_name:memberSession.user?.user_metadata?.display_name||memberSession.user?.email?.split("@")[0]||"MoonBbie",p_phone_number:phone})});const result=await res.json().catch(()=>({}));if(!res.ok)throw new Error(result.message||result.msg||result.details||result.hint||"Nomor WhatsApp belum tersimpan.");memberSession.user.user_metadata={...(memberSession.user.user_metadata||{}),phone_number:phone};saveMemberSession(memberSession);await loadMemberAccount();}catch(err){msg.textContent=err.message;}
 });
+function handleMemberEmailReturn(){
+  const params=new URLSearchParams(window.location.search);
+  if(params.get("member")==="verified"){
+    openMemberModal();setMemberMode("login");
+    setMemberMessage("Email MoonBbies berhasil dikonfirmasi! Sekarang login menggunakan email dan password yang kamu daftarkan.");
+    history.replaceState(null,"",window.location.pathname+window.location.hash);
+  }
+}
 function restoreOAuthSession(){
   const hash=new URLSearchParams(window.location.hash.replace(/^#/,""));
   const access_token=hash.get("access_token"),refresh_token=hash.get("refresh_token");
@@ -258,5 +274,6 @@ $("#newOrderButton")?.addEventListener("click",startFreshOrder);
 $("#menuToggle").addEventListener("click",()=>{const opened=$("#nav").classList.toggle("nav-open");$("#menuToggle").setAttribute("aria-expanded",String(opened))});$("#nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("#nav").classList.remove("nav-open");$("#menuToggle").setAttribute("aria-expanded","false")}));document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});$("#year").textContent=new Date().getFullYear();async function loadInventory(){try{products.forEach(p=>p.active=false);const rows=await rpc("public_product_inventory",{});(rows||[]).forEach(row=>{const p=products.find(x=>x.id===row.id);if(p){p.stock=row.stock===null?null:Number(row.stock);p.active=row.active!==false;}});inventoryReady=true;renderProducts()}catch(e){products.forEach(p=>p.active=true);console.warn("Inventory not loaded; storefront will use catalog defaults.",e);renderProducts()}}
 restoreCheckoutState();
 restoreMemberSession();
+handleMemberEmailReturn();
 restoreOAuthSession();
 if(!supabaseReady())setPromoFeedback("Promo code akan aktif setelah database Supabase disambungkan.");renderProducts();renderCart();updateFulfillmentFields();loadInventory();
