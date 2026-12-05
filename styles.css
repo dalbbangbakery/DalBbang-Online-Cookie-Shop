@@ -133,3 +133,10 @@
 @media(max-width:760px){.member-button{padding:8px 11px;font-size:.85rem}.site-header .nav{gap:8px}.member-modal{padding:23px}}
 
 #memberNameField[hidden]{display:none!important}
+
+.member-google-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:1px solid #ded2bd;border-radius:12px;padding:12px;background:#fff;color:#51452f;font:inherit;font-weight:800;cursor:pointer}
+.member-google-button span{font-family:Arial,sans-serif;font-size:1.15rem;font-weight:900;color:#4285f4}
+#memberPhoneForm{display:grid;gap:12px}
+#memberPhoneForm label{display:grid;gap:6px;font-weight:800;color:#5c3b05}
+#memberPhoneForm input{width:100%;border:1px solid #ded2bd;border-radius:12px;padding:13px;font:inherit;background:#fff}
+#memberPhoneView[hidden],#memberAccountView[hidden],#memberAuthView[hidden]{display:none!important}

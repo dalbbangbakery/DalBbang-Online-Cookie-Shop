@@ -70,7 +70,7 @@
       </div>
     </section>
   </main>
-  <footer class="footer"><a class="footer-brand" href="#home" aria-label="DalBbang"><img src="assets/logo-dalbbang.webp" alt="DalBbang logo"></a><p>Little cookies, big happiness ♡</p><small>© <span id="year"></span> DalBbang. Made with love.</small><a class="footer-admin-link" href="./admin.html">Team login</a></footer>
+  <footer class="footer"><a class="footer-brand" href="#home" aria-label="DalBbang"><img src="assets/logo-dalbbang.webp" alt="DalBbang logo"></a><p>Little cookies, big happiness ♡</p><small>© <span id="year"></span> DalBbang. Made with love.</small><a class="footer-admin-link" href="#home" id="teamLoginLink">Team login</a></footer>
 
 
   <div class="member-backdrop" id="memberBackdrop" hidden></div>
@@ -83,11 +83,17 @@
       <div class="member-mode"><button type="button" class="active" data-member-mode="login">Login</button><button type="button" data-member-mode="signup">Daftar</button></div>
       <form id="memberAuthForm">
         <label id="memberNameField" hidden>Nama lengkap<input name="displayName" autocomplete="name" placeholder="Nama MoonBbie"></label>
+        <label id="memberPhoneField" hidden>Nomor WhatsApp<input name="phoneNumber" type="tel" autocomplete="tel" inputmode="tel" placeholder="08xxxxxxxxxx"></label>
         <label>Email<input name="email" type="email" autocomplete="email" required placeholder="email@contoh.com"></label>
         <label>Password<input name="password" type="password" minlength="8" autocomplete="current-password" required placeholder="Minimal 8 karakter"></label>
         <button class="checkout-button" id="memberAuthSubmit" type="submit">Login MoonBbies</button>
+        <button class="member-google-button" type="button" id="memberGoogleLogin"><span>G</span> Lanjutkan dengan Google</button>
         <p class="member-message" id="memberAuthMessage" role="status"></p>
       </form>
+    </div>
+    <div id="memberPhoneView" hidden>
+      <h3>Lengkapi data MoonBbies</h3><p class="member-intro">Satu langkah lagi! Nomor WhatsApp diperlukan untuk konfirmasi pesanan DalBbang.</p>
+      <form id="memberPhoneForm"><label>Nomor WhatsApp<input name="phoneNumber" type="tel" autocomplete="tel" inputmode="tel" required placeholder="08xxxxxxxxxx"></label><button class="checkout-button" type="submit">Simpan nomor WhatsApp</button><p class="member-message" id="memberPhoneMessage"></p></form>
     </div>
     <div id="memberAccountView" hidden>
       <div class="member-points-card"><small>MOONBBIES POINTS</small><strong id="memberPointsBalance">0 MP</strong><span id="memberWelcome">Welcome, MoonBbie!</span></div>

@@ -186,3 +186,29 @@ This version adds optional customer accounts and Moon Points. Guest checkout rem
 - A customer must be logged in before submitting checkout for the order to earn points. Guest orders are not retroactively assigned.
 - Existing orders are not automatically attached to customer accounts.
 - The storefront uses Supabase Auth from the browser with the public publishable key. Never put a `service_role` key in `config.js`.
+
+
+## DalBbang shared login + Google + WhatsApp registration (v2.3 update)
+
+### One login entry point
+- Customers and team members use the Account / Login button on the storefront.
+- The same email/password login checks `public.admin_users` after authentication. Active team accounts are redirected to `admin.html`; customers see the MoonBbies account.
+- Team login from the footer opens the same storefront login dialog.
+- Existing admin accounts and role mappings are retained. Admin users must continue to be created in Supabase Auth and mapped to `public.admin_users`.
+- Admin dashboard also accepts the authenticated session established by the storefront. Logging out from the admin dashboard clears the shared browser session.
+
+### Customer registration
+- Email/password registration requires display name and WhatsApp number.
+- Google OAuth is available for customers. Google users must complete a WhatsApp number before the MoonBbies account screen is shown.
+- WhatsApp number is stored on `public.moonbbie_profiles.phone_number`; name and phone are updated through the `ensure_moonbbie_profile` RPC.
+- Phone number is required at registration, but customers may still use guest checkout without an account.
+
+### Configure Google OAuth (required before Google button works)
+1. In Google Cloud Console, create or select a project and configure the OAuth consent screen.
+2. Create an OAuth Client ID for a Web application.
+3. Add the Supabase Auth callback URL shown in Supabase → Authentication → Providers → Google to the Google OAuth client's Authorized redirect URIs.
+4. In Supabase → Authentication → Providers → Google, enable Google and enter the Client ID and Client Secret from Google Cloud.
+5. In Supabase → Authentication → URL Configuration, set Site URL to the exact GitHub Pages URL and add that same storefront URL to Redirect URLs.
+6. Save settings and test Google sign-in from the published website.
+
+Google OAuth is intended for MoonBbies customers. Admins should use their existing team email/password credentials through the same storefront login dialog unless the team identity is explicitly configured and mapped in Supabase. A Google account is not automatically granted admin access.

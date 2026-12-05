@@ -12,6 +12,7 @@ create index if not exists orders_member_user_id_idx on public.orders(member_use
 create table if not exists public.moonbbie_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null,
+  phone_number text,
   points_balance integer not null default 0 check (points_balance >= 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -47,8 +48,9 @@ begin
   end if;
 end $$;
 
--- Customers can create/update their own display name only through this trusted RPC.
-create or replace function public.ensure_moonbbie_profile(p_display_name text)
+-- Customers can create/update their own display name and WhatsApp number only through this trusted RPC.
+alter table public.moonbbie_profiles add column if not exists phone_number text;
+create or replace function public.ensure_moonbbie_profile(p_display_name text, p_phone_number text default null)
 returns jsonb
 language plpgsql
 security definer
@@ -66,7 +68,8 @@ begin
 end;
 $$;
 revoke all on function public.ensure_moonbbie_profile(text) from public;
-grant execute on function public.ensure_moonbbie_profile(text) to authenticated;
+revoke all on function public.ensure_moonbbie_profile(text,text) from public;
+grant execute on function public.ensure_moonbbie_profile(text,text) to authenticated;
 
 -- Signed-in member checkout. The existing checkout RPC still calculates prices/discounts;
 -- this wrapper associates the resulting order with the authenticated member.
