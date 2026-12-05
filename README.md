@@ -72,3 +72,77 @@ Extract the ZIP and upload **all files and folders inside it** to the repository
 
 ## Perbaikan error `order_daily_sequences` (jika muncul)
 Jika checkout menampilkan `relation "public.order_daily_sequences" does not exist`, buka Supabase → SQL Editor dan jalankan seluruh isi file `supabase-v2-order-sequence-fix.sql`. File ini membuat tabel penghitung nomor order harian dengan aman dan dapat dijalankan ulang. Setelah muncul `Success`, refresh website dan coba checkout lagi. Tidak perlu mengubah bucket Storage atau mengaktifkan upload bukti ke website; bukti pembayaran tetap dilampirkan manual di chat WhatsApp.
+
+
+## DalBbang v2.1 — Admin, inventory, QRIS/Cash
+
+This ZIP adds `admin.html` (team dashboard), `admin.js`, `admin.css`, and `dalbbang-v2.1-admin-inventory-payment.sql`.
+
+### Before deploying
+1. In Supabase SQL Editor, run `dalbbang-v2.1-admin-inventory-payment.sql` after the existing v2 migrations. It is designed to preserve existing orders and products.
+2. In Supabase Dashboard → Authentication → Users, create an account for each owner/staff member (email + password). Do not share one password among the whole team.
+3. Copy each Auth user's UUID. In SQL Editor, register the owner and staff using this pattern (replace UUID and display name):
+
+```sql
+insert into public.admin_users(user_id, display_name, role, active)
+values ('PASTE-AUTH-USER-UUID-HERE', 'Nama Pemilik', 'owner', true);
+
+insert into public.admin_users(user_id, display_name, role, active)
+values ('PASTE-STAFF-UUID-HERE', 'Nama Staf', 'staff', true);
+```
+
+4. Upload the entire ZIP contents to the repository root, preserving `assets/`.
+5. Open `https://YOUR-GITHUB-PAGES-URL/admin.html` and sign in with the created user.
+6. In Dashboard → Stok cookies, enter the real stock for each product and save. Blank means stock is not tracked yet; `0` means Sold Out. Existing products start with blank stock intentionally because the real quantities are not known.
+
+### Behavior
+- Cash is available for local delivery and self pickup. Cash is blocked for out-of-town shipping.
+- QRIS checkout shows the supplied static QRIS image and a download link. It is not dynamic QRIS; customer enters the order amount manually and sends proof in WhatsApp.
+- Checkout form/cart/payment selection are saved in the browser while the customer navigates away or refreshes. Browser storage is device/browser-specific.
+- Orders are created as `pending_confirmation`. No stock is deducted at checkout.
+- The admin dashboard includes Pesanan, Stok cookies, and Voucher tabs. Create percent/fixed vouchers and activate/deactivate them without SQL.
+- When an authorized team member clicks **Konfirmasi & kurangi stok**, the database locks the order/products, checks all stock, deducts finite stock atomically, and confirms the order. Stock `NULL` means unlimited/unconfigured and is not deducted.
+- QRIS payment status starts `pending_verification`; cash starts `unpaid`. Admin can mark payment verified after checking the actual payment/receipt.
+- Team accounts must be registered in Supabase Auth and mapped to `public.admin_users`. Never expose the Supabase `service_role` key in frontend files.
+
+### Notes
+- Order ID remains `DBYYYYMMDD-001` and increments by order creation date in Asia/Jakarta.
+- The admin page is a static frontend; authorization is enforced by Supabase Auth + RLS + SECURITY DEFINER functions, not by hiding the page URL.
+- The SQL migration does not create login credentials. Owner/staff accounts must be created securely in Supabase Auth first.
+
+
+## DalBbang v2.1 — Admin, inventory, QRIS/Cash
+
+This ZIP adds `admin.html` (team dashboard), `admin.js`, `admin.css`, and `dalbbang-v2.1-admin-inventory-payment.sql`.
+
+### Before deploying
+1. In Supabase SQL Editor, run `dalbbang-v2.1-admin-inventory-payment.sql` after the existing v2 migrations. It is designed to preserve existing orders and products.
+2. In Supabase Dashboard → Authentication → Users, create an account for each owner/staff member (email + password). Do not share one password among the whole team.
+3. Copy each Auth user's UUID. In SQL Editor, register the owner and staff using this pattern (replace UUID and display name):
+
+```sql
+insert into public.admin_users(user_id, display_name, role, active)
+values ('PASTE-AUTH-USER-UUID-HERE', 'Nama Pemilik', 'owner', true);
+
+insert into public.admin_users(user_id, display_name, role, active)
+values ('PASTE-STAFF-UUID-HERE', 'Nama Staf', 'staff', true);
+```
+
+4. Upload the entire ZIP contents to the repository root, preserving `assets/`.
+5. Open `https://YOUR-GITHUB-PAGES-URL/admin.html` and sign in with the created user.
+6. In Dashboard → Stok cookies, enter the real stock for each product and save. Blank means stock is not tracked yet; `0` means Sold Out. Existing products start with blank stock intentionally because the real quantities are not known.
+
+### Behavior
+- Cash is available for local delivery and self pickup. Cash is blocked for out-of-town shipping.
+- QRIS checkout shows the supplied static QRIS image and a download link. It is not dynamic QRIS; customer enters the order amount manually and sends proof in WhatsApp.
+- Checkout form/cart/payment selection are saved in the browser while the customer navigates away or refreshes. Browser storage is device/browser-specific.
+- Orders are created as `pending_confirmation`. No stock is deducted at checkout.
+- The admin dashboard includes Pesanan, Stok cookies, and Voucher tabs. Create percent/fixed vouchers and activate/deactivate them without SQL.
+- When an authorized team member clicks **Konfirmasi & kurangi stok**, the database locks the order/products, checks all stock, deducts finite stock atomically, and confirms the order. Stock `NULL` means unlimited/unconfigured and is not deducted.
+- QRIS payment status starts `pending_verification`; cash starts `unpaid`. Admin can mark payment verified after checking the actual payment/receipt.
+- Team accounts must be registered in Supabase Auth and mapped to `public.admin_users`. Never expose the Supabase `service_role` key in frontend files.
+
+### Notes
+- Order ID remains `DBYYYYMMDD-001` and increments by order creation date in Asia/Jakarta.
+- The admin page is a static frontend; authorization is enforced by Supabase Auth + RLS + SECURITY DEFINER functions, not by hiding the page URL.
+- The SQL migration does not create login credentials. Owner/staff accounts must be created securely in Supabase Auth first.
