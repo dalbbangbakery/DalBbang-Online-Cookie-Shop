@@ -212,3 +212,11 @@ This version adds optional customer accounts and Moon Points. Guest checkout rem
 6. Save settings and test Google sign-in from the published website.
 
 Google OAuth is intended for MoonBbies customers. Admins should use their existing team email/password credentials through the same storefront login dialog unless the team identity is explicitly configured and mapped in Supabase. A Google account is not automatically granted admin access.
+
+
+## DalBbang v2.3.2 — Storefront entry to team management
+- Navbar now includes a **Management** link beside MoonBbies Login and Cart.
+- The link opens `admin.html` on the same GitHub Pages website.
+- The dashboard remains protected by Supabase Auth and `public.admin_users`; the link itself does not grant access. Only active owner/staff accounts mapped in `admin_users` can enter.
+- Direct URL: `https://YOUR-GITHUB-PAGES-URL/admin.html`.
+- Customer accounts and guest checkout remain available; no Google OAuth configuration is required for team login.

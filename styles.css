@@ -108,6 +108,7 @@
 
 /* MoonBbies membership */
 .member-button{border:1px solid #cdbb91;background:#fffaf2;color:#5c3b05;border-radius:999px;padding:10px 15px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
+.management-link{display:inline-flex;align-items:center;gap:7px;border:1px solid #d8c59e;background:#f7ead5;color:#68430d;border-radius:999px;padding:10px 14px;font-weight:900;font-size:13px;white-space:nowrap;transition:background .2s,transform .2s}.management-link:hover{background:#efdbb9;transform:translateY(-1px)}
 .member-backdrop{position:fixed;inset:0;background:#24170799;z-index:120}
 .member-modal{position:fixed;z-index:121;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,470px);max-height:88vh;overflow:auto;background:#fffaf2;border:1px solid #e4d5b6;border-radius:24px;padding:28px;box-shadow:0 24px 80px #24170744}
 .member-modal[hidden],.member-backdrop[hidden]{display:none}
@@ -130,7 +131,7 @@
 .member-ledger-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eee3d1;color:#5c3b05}
 .member-ledger-row span{display:grid;gap:3px}.member-ledger-row small{color:#93866f}
 .member-logout{margin-top:18px;border:1px solid #cdbb91;border-radius:999px;padding:10px 18px;background:transparent;color:#5c3b05;font:inherit;font-weight:800;cursor:pointer}
-@media(max-width:760px){.member-button{padding:8px 11px;font-size:.85rem}.site-header .nav{gap:8px}.member-modal{padding:23px}}
+@media(max-width:760px){.member-button{padding:8px 11px;font-size:.85rem}.management-link{align-self:flex-start;padding:9px 12px;font-size:.85rem}.site-header .nav{gap:8px}.member-modal{padding:23px}}
 
 #memberNameField[hidden]{display:none!important}
 
