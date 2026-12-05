@@ -102,3 +102,34 @@
 
 /* DalBbang v2.1 inventory + checkout persistence */
 .admin-nav-link{font-size:13px!important;opacity:.78}.stock-note{display:block;color:#8c795e;font-size:10px;font-weight:900;margin:8px 0 4px}.stock-note.sold-out{color:#b34b39}.add-button:disabled{opacity:.45;cursor:not-allowed}.product-qty button:disabled{opacity:.35;cursor:not-allowed}.payment-choice{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #eadbc8;border-radius:12px;background:#fffdf9;margin:9px 0;cursor:pointer}.payment-choice input{margin:3px 0 0;accent-color:#65420e}.payment-choice b,.payment-choice small{display:block}.payment-choice b{font:17px Jua;color:var(--brown)}.payment-choice small{font-size:11px;color:#8a7558;margin-top:2px}.download-qris{display:block;width:max-content;margin:0 auto 12px;padding:9px 13px;border-radius:30px;background:#f2e7d6;color:#69470f;font-size:12px;font-weight:900;text-decoration:none}
+
+.footer-admin-link{display:inline-block;margin-top:10px;color:#a18a67;font-size:11px;text-decoration:none;opacity:.75}.footer-admin-link:hover{opacity:1;text-decoration:underline}
+
+
+/* MoonBbies membership */
+.member-button{border:1px solid #cdbb91;background:#fffaf2;color:#5c3b05;border-radius:999px;padding:10px 15px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
+.member-backdrop{position:fixed;inset:0;background:#24170799;z-index:120}
+.member-modal{position:fixed;z-index:121;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,470px);max-height:88vh;overflow:auto;background:#fffaf2;border:1px solid #e4d5b6;border-radius:24px;padding:28px;box-shadow:0 24px 80px #24170744}
+.member-modal[hidden],.member-backdrop[hidden]{display:none}
+.member-modal h2{font-family:Jua,sans-serif;font-size:2rem;color:#5c3b05;margin:6px 0}
+.member-intro{color:#887d67;line-height:1.6}
+.member-close{position:absolute;right:16px;top:12px;border:0;background:none;font-size:30px;color:#5c3b05;cursor:pointer}
+.member-mode{display:flex;gap:8px;margin:18px 0}
+.member-mode button{flex:1;border:1px solid #e2d4b8;background:#fff;color:#6d5630;border-radius:999px;padding:10px;font:inherit;font-weight:800}
+.member-mode button.active{background:#5c3b05;color:#fff}
+#memberAuthForm{display:grid;gap:13px}
+#memberAuthForm label{display:grid;gap:6px;font-weight:800;color:#5c3b05}
+#memberAuthForm input{width:100%;border:1px solid #ded2bd;border-radius:12px;padding:13px;font:inherit;background:#fff}
+.member-message{min-height:20px;color:#687c55;font-size:.9rem}
+.member-points-card{background:linear-gradient(135deg,#dceafa,#fff0d9);border:1px solid #c6d8ed;border-radius:20px;padding:22px;display:grid;gap:5px;margin:18px 0;color:#5c3b05}
+.member-points-card small{letter-spacing:.15em;font-weight:900}
+.member-points-card strong{font:2.5rem Jua,sans-serif}
+.member-points-card span{color:#796c57}
+.member-modal h3{font:1.25rem Jua,sans-serif;color:#5c3b05}
+.member-ledger{display:grid;gap:8px;max-height:220px;overflow:auto}
+.member-ledger-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eee3d1;color:#5c3b05}
+.member-ledger-row span{display:grid;gap:3px}.member-ledger-row small{color:#93866f}
+.member-logout{margin-top:18px;border:1px solid #cdbb91;border-radius:999px;padding:10px 18px;background:transparent;color:#5c3b05;font:inherit;font-weight:800;cursor:pointer}
+@media(max-width:760px){.member-button{padding:8px 11px;font-size:.85rem}.site-header .nav{gap:8px}.member-modal{padding:23px}}
+
+#memberNameField[hidden]{display:none!important}

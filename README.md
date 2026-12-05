@@ -146,3 +146,43 @@ values ('PASTE-STAFF-UUID-HERE', 'Nama Staf', 'staff', true);
 - Order ID remains `DBYYYYMMDD-001` and increments by order creation date in Asia/Jakarta.
 - The admin page is a static frontend; authorization is enforced by Supabase Auth + RLS + SECURITY DEFINER functions, not by hiding the page URL.
 - The SQL migration does not create login credentials. Owner/staff accounts must be created securely in Supabase Auth first.
+
+
+## DalBbang v2.2 update
+- Cart and checkout form are saved locally and restored after refresh/reopen on the same browser.
+- Order history can be archived and restored from the admin dashboard; records remain in Supabase.
+- Inactive vouchers can be archived from the admin dashboard; voucher usage history remains intact.
+- Run `dalbbang-v2.2-persistence-archive.sql` in Supabase SQL Editor after v2.1.
+- Buyer membership is intentionally a separate phase: keep guest checkout available and add optional member sign-in, points ledger, and redemption only after the order/admin workflow is stable.
+
+
+## DalBbang v2.3 — MoonBbies Membership
+
+This version adds optional customer accounts and Moon Points. Guest checkout remains available.
+
+### Supabase setup
+1. Keep the existing v2, v2.1, and v2.2 migrations already installed.
+2. Run `dalbbang-v2.3-moonbbies-membership.sql` once in Supabase SQL Editor.
+3. Do not rerun older setup migrations over a live database unless a migration specifically instructs you to.
+4. In Supabase → Authentication → URL Configuration, set the Site URL to the actual GitHub Pages website URL and add that URL to Redirect URLs. This ensures email confirmation links return to the storefront.
+5. In Supabase → Authentication → Providers → Email, decide whether email confirmation is required. If enabled, customers must confirm their email before they can log in.
+
+### Customer experience
+- The MoonBbies account is optional. Guest checkout remains unchanged.
+- Customers can register/login using email and password from the MoonBbies button in the storefront header.
+- Logged-in orders are associated with the authenticated customer. Guest orders remain guest orders.
+- The member account shows current Moon Points and recent point history.
+- Rule: 1 Moon Point for each complete Rp1,000 of the final cookie total after discount. Shipping is excluded.
+- Points are credited only when an admin marks payment as `verified` (QRIS after checking proof, or cash after receiving cash).
+- A database trigger and unique ledger constraint prevent the same order from awarding points more than once.
+- No redemption/reward feature is enabled in this release.
+
+### Admin
+- The admin dashboard has a MoonBbies tab showing registered members and current points balances.
+- Existing team login and roles remain unchanged.
+- Points and ledger rows are read-only from the browser; balances are updated only by the database payment-verification trigger.
+
+### Important
+- A customer must be logged in before submitting checkout for the order to earn points. Guest orders are not retroactively assigned.
+- Existing orders are not automatically attached to customer accounts.
+- The storefront uses Supabase Auth from the browser with the public publishable key. Never put a `service_role` key in `config.js`.

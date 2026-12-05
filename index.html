@@ -18,7 +18,7 @@
     <button class="menu-toggle" id="menuToggle" aria-label="Buka menu" aria-expanded="false">☰</button>
     <nav class="nav" id="nav">
       <a href="#home">Home</a><a href="#cookies">Our Cookies</a><a href="#story">Our Story</a>
-      <button class="cart-button" id="cartOpen" aria-label="Buka keranjang">♡ <span>Cart</span><b id="cartCount">0</b></button>
+      <button class="member-button" id="memberOpen">☾ <span id="memberButtonLabel">MoonBbies Login</span></button><button class="cart-button" id="cartOpen" aria-label="Buka keranjang">♡ <span>Cart</span><b id="cartCount">0</b></button>
     </nav>
   </header>
   <main>
@@ -70,7 +70,32 @@
       </div>
     </section>
   </main>
-  <footer class="footer"><a class="footer-brand" href="#home" aria-label="DalBbang"><img src="assets/logo-dalbbang.webp" alt="DalBbang logo"></a><p>Little cookies, big happiness ♡</p><small>© <span id="year"></span> DalBbang. Made with love.</small></footer>
+  <footer class="footer"><a class="footer-brand" href="#home" aria-label="DalBbang"><img src="assets/logo-dalbbang.webp" alt="DalBbang logo"></a><p>Little cookies, big happiness ♡</p><small>© <span id="year"></span> DalBbang. Made with love.</small><a class="footer-admin-link" href="./admin.html">Team login</a></footer>
+
+
+  <div class="member-backdrop" id="memberBackdrop" hidden></div>
+  <section class="member-modal" id="memberModal" hidden role="dialog" aria-modal="true" aria-labelledby="memberTitle">
+    <button class="member-close" id="memberClose" aria-label="Tutup">×</button>
+    <p class="eyebrow">MOONBBIES MEMBERSHIP</p>
+    <h2 id="memberTitle">A little more moonlight ♡</h2>
+    <p class="member-intro">Belanja tetap bisa tanpa akun. Login atau daftar untuk mulai mengumpulkan Moon Points.</p>
+    <div id="memberAuthView">
+      <div class="member-mode"><button type="button" class="active" data-member-mode="login">Login</button><button type="button" data-member-mode="signup">Daftar</button></div>
+      <form id="memberAuthForm">
+        <label id="memberNameField" hidden>Nama lengkap<input name="displayName" autocomplete="name" placeholder="Nama MoonBbie"></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required placeholder="email@contoh.com"></label>
+        <label>Password<input name="password" type="password" minlength="8" autocomplete="current-password" required placeholder="Minimal 8 karakter"></label>
+        <button class="checkout-button" id="memberAuthSubmit" type="submit">Login MoonBbies</button>
+        <p class="member-message" id="memberAuthMessage" role="status"></p>
+      </form>
+    </div>
+    <div id="memberAccountView" hidden>
+      <div class="member-points-card"><small>MOONBBIES POINTS</small><strong id="memberPointsBalance">0 MP</strong><span id="memberWelcome">Welcome, MoonBbie!</span></div>
+      <p class="member-intro">Kumpulkan 1 Moon Point setiap Rp1.000 transaksi setelah pembayaran dikonfirmasi admin. Reward belum dibuka.</p>
+      <h3>Riwayat Moon Points</h3><div id="memberLedger" class="member-ledger"><p>Memuat riwayat...</p></div>
+      <button type="button" class="member-logout" id="memberLogout">Keluar dari akun</button>
+    </div>
+  </section>
 
   <div class="cart-backdrop" id="cartBackdrop"></div>
   <aside class="cart-panel" id="cartPanel" aria-label="Keranjang belanja" aria-hidden="true">

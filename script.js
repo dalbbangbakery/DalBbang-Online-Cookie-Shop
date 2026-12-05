@@ -5,29 +5,103 @@ const money=n=>"Rp"+Number(n||0).toLocaleString("id-ID");
 const products=window.DALBBANG_PRODUCTS||[];
 const config=window.DALBBANG_CONFIG||{};
 let cart={}, activeFilter="all", appliedPromo=null;
-const CHECKOUT_STORAGE_KEY="dalbbang_checkout_v21";
+const CHECKOUT_STORAGE_KEY="dalbbang_checkout_v22";
+// Keep a one-time compatibility path for carts saved by v2.1.
+const LEGACY_CHECKOUT_STORAGE_KEY="dalbbang_checkout_v21";
 let inventoryReady=false;
 function saveCheckoutState(){
   const form=$("#checkoutForm"); if(!form)return;
   const fields={}; new FormData(form).forEach((v,k)=>{fields[k]=v});
   const payment=document.querySelector('input[name="paymentMethod"]:checked');
-  try{localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify({cart,fields,paymentMethod:payment?.value||"qris",appliedPromo,checkoutOpen:!form.hidden}));}catch(e){}
+  try{localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify({cart,fields,promoInput:$("#promoInput")?.value||"",paymentMethod:payment?.value||"qris",appliedPromo,checkoutOpen:!form.hidden,savedAt:Date.now()}));}catch(e){}
 }
 function restoreCheckoutState(){
-  try{const saved=JSON.parse(localStorage.getItem(CHECKOUT_STORAGE_KEY)||"null");if(!saved)return;
-    if(saved.cart&&typeof saved.cart==="object")cart=saved.cart;
+  try{const saved=JSON.parse(localStorage.getItem(CHECKOUT_STORAGE_KEY)||localStorage.getItem(LEGACY_CHECKOUT_STORAGE_KEY)||"null");if(!saved)return;
+    if(saved.cart&&typeof saved.cart==="object"){
+      const valid={}; Object.entries(saved.cart).forEach(([id,qty])=>{const product=products.find(p=>p.id===id);const n=Math.floor(Number(qty));if(product&&Number.isFinite(n)&&n>0)valid[id]=Number.isInteger(product.stock)&&product.stock!==null?Math.min(n,product.stock):Math.min(n,99)});cart=valid;
+    }
     if(saved.appliedPromo)appliedPromo=saved.appliedPromo;
+    if(saved.promoInput!==undefined)$("#promoInput").value=saved.promoInput;
     Object.entries(saved.fields||{}).forEach(([k,v])=>{const el=$(`[name="${CSS.escape(k)}"]`);if(el)el.value=v});
     const radio=document.querySelector(`input[name="paymentMethod"][value="${saved.paymentMethod||"qris"}"]`);if(radio)radio.checked=true;
     if(saved.checkoutOpen){$("#cartItems").hidden=true;$("#cartEmpty").hidden=true;$("#cartFoot").hidden=true;$("#checkoutForm").hidden=false;}
   }catch(e){}
 }
-function clearCheckoutState(){try{localStorage.removeItem(CHECKOUT_STORAGE_KEY)}catch(e){}}
+function clearCheckoutState(){try{localStorage.removeItem(CHECKOUT_STORAGE_KEY);localStorage.removeItem(LEGACY_CHECKOUT_STORAGE_KEY)}catch(e){}}
+window.addEventListener("pagehide",saveCheckoutState);
+window.addEventListener("beforeunload",saveCheckoutState);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveCheckoutState()});
+
+
+const MEMBER_SESSION_KEY="dalbbang_moonbbies_session";
+let memberSession=null,memberMode="login";
+function memberHeaders(token=memberSession?.access_token||config.supabaseAnonKey){return {"Content-Type":"application/json","apikey":config.supabaseAnonKey,"Authorization":"Bearer "+token};}
+function setMemberMessage(message){const el=$("#memberAuthMessage");if(el)el.textContent=message||"";}
+function openMemberModal(){ $("#memberModal").hidden=false;$("#memberBackdrop").hidden=false;document.body.classList.add("member-open"); }
+function closeMemberModal(){ $("#memberModal").hidden=true;$("#memberBackdrop").hidden=true;document.body.classList.remove("member-open"); }
+function setMemberMode(mode){
+  memberMode=mode;document.querySelectorAll("[data-member-mode]").forEach(b=>b.classList.toggle("active",b.dataset.memberMode===mode));
+  $("#memberNameField").hidden=mode!=="signup";$("#memberAuthSubmit").textContent=mode==="signup"?"Buat akun MoonBbies":"Login MoonBbies";
+  $("#memberTitle").textContent=mode==="signup"?"Join the MoonBbies ♡":"A little more moonlight ♡";setMemberMessage("");
+}
+async function memberAuthRequest(path,body){
+  const res=await fetch(config.supabaseUrl.replace(/\/$/,"")+path,{method:"POST",headers:{"Content-Type":"application/json","apikey":config.supabaseAnonKey},body:JSON.stringify(body)});
+  const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.msg||data.message||data.error_description||"Autentikasi belum berhasil.");return data;
+}
+function saveMemberSession(session){memberSession=session;try{localStorage.setItem(MEMBER_SESSION_KEY,JSON.stringify(session));}catch(e){}}
+async function refreshMemberSession(){
+  if(!memberSession?.refresh_token)return false;
+  const refreshed=await memberAuthRequest("/auth/v1/token?grant_type=refresh_token",{refresh_token:memberSession.refresh_token});
+  if(!refreshed.access_token)return false;saveMemberSession(refreshed);return true;
+}
+function clearMemberSession(){memberSession=null;try{localStorage.removeItem(MEMBER_SESSION_KEY)}catch(e){}$("#memberAuthView").hidden=false;$("#memberAccountView").hidden=true;$("#memberButtonLabel").textContent="MoonBbies Login";}
+async function loadMemberAccount(){
+  if(!memberSession?.access_token)return;
+  const ensure=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/rest/v1/rpc/ensure_moonbbie_profile",{method:"POST",headers:memberHeaders(),body:JSON.stringify({p_display_name:memberSession.user?.user_metadata?.display_name||memberSession.user?.email?.split("@")[0]||"MoonBbie"})});
+  if(!ensure.ok){const e=await ensure.json().catch(()=>({}));throw new Error(e.message||"Profil MoonBbies belum bisa dimuat.");}
+  const [profileRes,ledgerRes]=await Promise.all([
+    fetch(config.supabaseUrl.replace(/\/$/,"")+"/rest/v1/moonbbie_profiles?select=display_name,points_balance&user_id=eq."+encodeURIComponent(memberSession.user.id),{headers:memberHeaders()}),
+    fetch(config.supabaseUrl.replace(/\/$/,"")+"/rest/v1/moonbbie_points_ledger?select=points,amount_basis,created_at,order_code&user_id=eq."+encodeURIComponent(memberSession.user.id)+"&order=created_at.desc&limit=30",{headers:memberHeaders()})
+  ]);
+  const profiles=await profileRes.json().catch(()=>[]),ledger=await ledgerRes.json().catch(()=>[]);
+  if(!profileRes.ok)throw new Error(profiles.message||"Tidak dapat membaca profil member.");
+  const profile=profiles[0]||{display_name:"MoonBbie",points_balance:0};
+  $("#memberPointsBalance").textContent=Number(profile.points_balance||0).toLocaleString("id-ID")+" MP";
+  $("#memberWelcome").textContent="Welcome, "+profile.display_name+"!";
+  $("#memberLedger").innerHTML=ledgerRes.ok&&ledger.length?ledger.map(x=>`<div class="member-ledger-row"><span><b>+${Number(x.points).toLocaleString("id-ID")} MP</b><small>${x.order_code||"Pesanan"} · ${new Date(x.created_at).toLocaleDateString("id-ID")}</small></span><strong>${money(x.amount_basis)}</strong></div>`).join(""):'<p>Belum ada Moon Points. Selesaikan pembelian pertamamu untuk mulai mengumpulkan poin!</p>';
+  $("#memberAuthView").hidden=true;$("#memberAccountView").hidden=false;$("#memberButtonLabel").textContent=profile.display_name||"My MoonBbies";
+}
+async function restoreMemberSession(){
+  try{const saved=JSON.parse(localStorage.getItem(MEMBER_SESSION_KEY)||"null");if(!saved?.access_token||!saved?.user?.id)return;memberSession=saved;
+    const res=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/auth/v1/user",{headers:memberHeaders()});
+    if(!res.ok){const refreshed=await refreshMemberSession();if(!refreshed){clearMemberSession();return;}}const userRes=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/auth/v1/user",{headers:memberHeaders()});if(!userRes.ok){clearMemberSession();return;}const user=await userRes.json();memberSession.user=user;saveMemberSession(memberSession);await loadMemberAccount();
+  }catch(e){console.warn("MoonBbies session could not be restored",e);}
+}
+$("#memberOpen").addEventListener("click",async()=>{openMemberModal();if(memberSession){try{await loadMemberAccount()}catch(e){setMemberMessage(e.message)}}});
+$("#memberClose").addEventListener("click",closeMemberModal);$("#memberBackdrop").addEventListener("click",closeMemberModal);
+document.querySelectorAll("[data-member-mode]").forEach(b=>b.addEventListener("click",()=>setMemberMode(b.dataset.memberMode)));
+$("#memberAuthForm").addEventListener("submit",async e=>{
+  e.preventDefault();const form=new FormData(e.currentTarget),button=$("#memberAuthSubmit");button.disabled=true;setMemberMessage("Menghubungkan ke MoonBbies...");
+  try{
+    if(!supabaseReady())throw new Error("Koneksi Supabase belum tersedia.");
+    let data;
+    if(memberMode==="signup"){
+      const displayName=String(form.get("displayName")||"").trim();if(!displayName)throw new Error("Nama lengkap wajib diisi.");
+      data=await memberAuthRequest("/auth/v1/signup",{email:String(form.get("email")).trim(),password:String(form.get("password")),data:{display_name:displayName}});
+      if(!data.access_token){setMemberMessage("Akun berhasil dibuat. Periksa email untuk verifikasi, lalu login.");setMemberMode("login");return;}
+    }else data=await memberAuthRequest("/auth/v1/token?grant_type=password",{email:String(form.get("email")).trim(),password:String(form.get("password"))});
+    saveMemberSession(data);await loadMemberAccount();setMemberMessage(""); 
+  }catch(err){setMemberMessage(err.message);}
+  finally{button.disabled=false;}
+});
+$("#memberLogout").addEventListener("click",()=>{clearMemberSession();setMemberMode("login");setMemberMessage("Kamu sudah logout.");});
 
 const supabaseReady=()=>config.supabaseUrl?.startsWith("https://")&&!config.supabaseUrl.includes("YOUR-PROJECT")&&config.supabaseAnonKey&&!config.supabaseAnonKey.includes("YOUR_SUPABASE");
 async function rpc(name,args){
   if(!supabaseReady())throw new Error("Database promo belum dikonfigurasi.");
-  const res=await fetch(`${config.supabaseUrl.replace(/\/$/,"")}/rest/v1/rpc/${name}`,{method:"POST",headers:{"Content-Type":"application/json","apikey":config.supabaseAnonKey,"Authorization":`Bearer ${config.supabaseAnonKey}`},body:JSON.stringify(args)});
+  const request=()=>fetch(`${config.supabaseUrl.replace(/\/$/,"")}/rest/v1/rpc/${name}`,{method:"POST",headers:{"Content-Type":"application/json","apikey":config.supabaseAnonKey,"Authorization":`Bearer ${memberSession?.access_token||config.supabaseAnonKey}`},body:JSON.stringify(args)});
+  let res=await request();
+  if(res.status===401&&memberSession?.refresh_token&&await refreshMemberSession())res=await request();
   const data=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(data.message||data.error||"Tidak dapat menghubungi database promo.");
   return data;
@@ -96,7 +170,7 @@ $("#checkoutForm").addEventListener("submit",async e=>{
   submit.textContent="Menyimpan pesanan…";
   $("#checkoutStatus").textContent="Mencatat pesanan sebelum membuka WhatsApp…";
   try{
-    const result=await rpc("create_order_with_promo",{
+    const result=await rpc(memberSession?"create_member_order_with_promo":"create_order_with_promo",{
       p_customer_name:String(data.get("customerName")).trim(),
       p_customer_phone:String(data.get("customerPhone")).trim(),
       p_customer_address:address,
@@ -142,4 +216,5 @@ $("#checkoutForm").addEventListener("submit",async e=>{
 });
 $("#menuToggle").addEventListener("click",()=>{const opened=$("#nav").classList.toggle("nav-open");$("#menuToggle").setAttribute("aria-expanded",String(opened))});$("#nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("#nav").classList.remove("nav-open");$("#menuToggle").setAttribute("aria-expanded","false")}));document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});$("#year").textContent=new Date().getFullYear();async function loadInventory(){try{products.forEach(p=>p.active=false);const rows=await rpc("public_product_inventory",{});(rows||[]).forEach(row=>{const p=products.find(x=>x.id===row.id);if(p){p.stock=row.stock===null?null:Number(row.stock);p.active=row.active!==false;}});inventoryReady=true;renderProducts()}catch(e){products.forEach(p=>p.active=true);console.warn("Inventory not loaded; storefront will use catalog defaults.",e);renderProducts()}}
 restoreCheckoutState();
+restoreMemberSession();
 if(!supabaseReady())setPromoFeedback("Promo code akan aktif setelah database Supabase disambungkan.");renderProducts();renderCart();updateFulfillmentFields();loadInventory();
