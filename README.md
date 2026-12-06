@@ -254,3 +254,12 @@ If the dashboard still shows no orders after this migration, check that the orde
 5. Test with a new email address. Existing accounts that already verified can simply log in; no need to register again.
 
 Note: This frontend patch cannot change Supabase Auth URL Configuration automatically; that setting must be saved in the Supabase dashboard.
+
+
+## Login MoonBbies — HP atau Email
+- Form login sekarang hanya meminta **Nomor HP atau Email** dan **Password**.
+- Pendaftaran akun tetap meminta nama, nomor WhatsApp, email, dan password.
+- Login nomor HP menggunakan Edge Function Supabase `login-by-phone`, yang mencari nomor di `public.moonbbie_profiles` lalu memverifikasi password lewat Supabase Auth.
+- Pastikan Edge Function `login-by-phone` sudah berhasil di-deploy di project yang sama.
+- Jika pemanggilan dari website mendapat HTTP 401 sebelum kode function berjalan, buka pengaturan function `login-by-phone` dan nonaktifkan **Verify JWT with legacy secret** agar endpoint login (yang dipanggil sebelum pengguna memiliki session) dapat diakses. Function tetap memvalidasi password di Supabase Auth; jangan menaruh service-role key di file website.
+- Setelah update, tes login email dan login nomor HP dengan akun yang sudah ada. Akun lama harus memiliki `phone_number` yang tersimpan di `public.moonbbie_profiles`.

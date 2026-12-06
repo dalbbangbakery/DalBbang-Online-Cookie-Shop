@@ -84,10 +84,11 @@
       <form id="memberAuthForm">
         <label id="memberNameField" hidden>Nama lengkap<input name="displayName" autocomplete="name" placeholder="Nama MoonBbie"></label>
         <label id="memberPhoneField" hidden>Nomor WhatsApp<input name="phoneNumber" type="tel" autocomplete="tel" inputmode="tel" placeholder="08xxxxxxxxxx"></label>
-        <label>Email<input name="email" type="email" autocomplete="email" required placeholder="email@contoh.com"></label>
-        <label>Password<input name="password" type="password" minlength="8" autocomplete="current-password" required placeholder="Minimal 8 karakter"></label>
+        <label id="memberIdentifierField">Nomor HP atau Email<input name="identifier" type="text" autocomplete="username" required placeholder="08xxxxxxxxxx atau email@contoh.com"></label>
+        <label id="memberEmailField" hidden>Email untuk akun<input name="email" type="email" autocomplete="email" placeholder="email@contoh.com"></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Password akun"></label>
         <button class="checkout-button" id="memberAuthSubmit" type="submit">Login MoonBbies</button>
-        <button class="member-google-button" type="button" id="memberGoogleLogin"><span>G</span> Lanjutkan dengan Google</button>
+        <button class="member-google-button" type="button" id="memberGoogleLogin" hidden><span>G</span> Lanjutkan dengan Google</button>
         <p class="member-message" id="memberAuthMessage" role="status"></p>
       </form>
     </div>

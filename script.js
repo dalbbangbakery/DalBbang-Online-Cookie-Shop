@@ -43,9 +43,20 @@ function setMemberMessage(message){const el=$("#memberAuthMessage");if(el)el.tex
 function openMemberModal(){ $("#memberModal").hidden=false;$("#memberBackdrop").hidden=false;document.body.classList.add("member-open"); }
 function closeMemberModal(){ $("#memberModal").hidden=true;$("#memberBackdrop").hidden=true;document.body.classList.remove("member-open"); }
 function setMemberMode(mode){
-  memberMode=mode;document.querySelectorAll("[data-member-mode]").forEach(b=>b.classList.toggle("active",b.dataset.memberMode===mode));
-  $("#memberNameField").hidden=mode!=="signup";$("#memberPhoneField").hidden=mode!=="signup";$("#memberAuthSubmit").textContent=mode==="signup"?"Buat akun MoonBbies":"Login MoonBbies";
-  $("#memberTitle").textContent=mode==="signup"?"Join the MoonBbies ♡":"A little more moonlight ♡";setMemberMessage("");
+  memberMode=mode;
+  document.querySelectorAll("[data-member-mode]").forEach(b=>b.classList.toggle("active",b.dataset.memberMode===mode));
+  const signup=mode==="signup";
+  $("#memberNameField").hidden=!signup;
+  $("#memberPhoneField").hidden=!signup;
+  $("#memberIdentifierField").hidden=signup;
+  $("#memberEmailField").hidden=!signup;
+  $("#memberAuthForm [name='identifier']").required=!signup;
+  $("#memberAuthForm [name='email']").required=signup;
+  $("#memberAuthForm [name='password']").minLength=signup?8:0;
+  $("#memberAuthForm [name='password']").autocomplete=signup?"new-password":"current-password";
+  $("#memberAuthSubmit").textContent=signup?"Buat akun MoonBbies":"Login MoonBbies";
+  $("#memberTitle").textContent=signup?"Join the MoonBbies ♡":"A little more moonlight ♡";
+  setMemberMessage("");
 }
 async function memberAuthRequest(path,body){
   const res=await fetch(config.supabaseUrl.replace(/\/$/,"")+path,{method:"POST",headers:{"Content-Type":"application/json","apikey":config.supabaseAnonKey},body:JSON.stringify(body)});
@@ -87,31 +98,65 @@ $("#memberClose").addEventListener("click",closeMemberModal);$("#memberBackdrop"
 $("#teamLoginLink")?.addEventListener("click",e=>{e.preventDefault();clearMemberSession();openMemberModal();setMemberMode("login");$("#memberTitle").textContent="DalBbang Team Login";setMemberMessage("Login menggunakan akun tim yang sudah terdaftar di dashboard.");});
 document.querySelectorAll("[data-member-mode]").forEach(b=>b.addEventListener("click",()=>setMemberMode(b.dataset.memberMode)));
 $("#memberAuthForm").addEventListener("submit",async e=>{
-  e.preventDefault();const form=new FormData(e.currentTarget),button=$("#memberAuthSubmit");button.disabled=true;setMemberMessage("Menghubungkan ke MoonBbies...");
+  e.preventDefault();
+  const form=new FormData(e.currentTarget),button=$("#memberAuthSubmit");
+  button.disabled=true;
+  setMemberMessage("Menghubungkan ke MoonBbies...");
   try{
     if(!supabaseReady())throw new Error("Koneksi Supabase belum tersedia.");
     let data;
     if(memberMode==="signup"){
-      const displayName=String(form.get("displayName")||"").trim(),phoneNumber=String(form.get("phoneNumber")||"").trim();if(!displayName)throw new Error("Nama lengkap wajib diisi.");if(!phoneNumber)throw new Error("Nomor WhatsApp wajib diisi.");
-      // Send Supabase confirmation links back to this GitHub Pages project path,
-      // not the domain root (which may return GitHub Pages 404).
-      const emailRedirect = new URL("./?member=verified", window.location.href).href;
-      const signupEndpoint = "/auth/v1/signup?redirect_to=" + encodeURIComponent(emailRedirect);
-      data=await memberAuthRequest(signupEndpoint,{email:String(form.get("email")).trim(),password:String(form.get("password")),data:{display_name:displayName,phone_number:phoneNumber}});
+      const displayName=String(form.get("displayName")||"").trim();
+      const phoneNumber=String(form.get("phoneNumber")||"").trim();
+      const email=String(form.get("email")||"").trim().toLowerCase();
+      const password=String(form.get("password")||"");
+      if(!displayName)throw new Error("Nama lengkap wajib diisi.");
+      if(!phoneNumber)throw new Error("Nomor WhatsApp wajib diisi.");
+      if(password.length<8)throw new Error("Password minimal 8 karakter.");
+      const emailRedirect=new URL("./?member=verified",window.location.href).href;
+      const signupEndpoint="/auth/v1/signup?redirect_to="+encodeURIComponent(emailRedirect);
+      data=await memberAuthRequest(signupEndpoint,{email,password,data:{display_name:displayName,phone_number:phoneNumber}});
       if(!data.access_token){
         setMemberMode("login");
-        setMemberMessage("Akun berhasil dibuat! Buka email dari Supabase untuk verifikasi akun MoonBbies. Cek juga folder Spam/Promosi. Setelah menekan tombol konfirmasi, kembali ke website ini lalu login menggunakan email dan password yang tadi didaftarkan.");
+        setMemberMessage("Akun berhasil dibuat! Buka email dari Supabase untuk verifikasi, lalu login memakai nomor HP atau email dan password.");
         return;
       }
-    }else data=await memberAuthRequest("/auth/v1/token?grant_type=password",{email:String(form.get("email")).trim(),password:String(form.get("password"))});
+    }else{
+      const identifier=String(form.get("identifier")||"").trim();
+      const password=String(form.get("password")||"");
+      const response=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/functions/v1/login-by-phone",{
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "apikey":config.supabaseAnonKey,
+          "Authorization":"Bearer "+config.supabaseAnonKey
+        },
+        body:JSON.stringify({identifier,password})
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||!result.access_token||!result.refresh_token){
+        throw new Error(result.error||"Nomor HP/email atau password tidak cocok.");
+      }
+      data={access_token:result.access_token,refresh_token:result.refresh_token};
+      const userResponse=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/auth/v1/user",{
+        headers:memberHeaders(data.access_token)
+      });
+      if(!userResponse.ok)throw new Error("Login berhasil, tetapi profil akun belum dapat dimuat. Coba lagi.");
+      data.user=await userResponse.json();
+    }
     saveMemberSession(data);
     const adminCheck=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/rest/v1/admin_users?select=active,role&user_id=eq."+encodeURIComponent(data.user.id),{headers:memberHeaders()});
     const adminRows=await adminCheck.json().catch(()=>[]);
     if(adminCheck.ok&&adminRows.some(x=>x.active)){window.location.href="./admin.html";return;}
-    await loadMemberAccount();setMemberMessage(""); 
-  }catch(err){setMemberMessage(err.message);}
-  finally{button.disabled=false;}
+    await loadMemberAccount();
+    setMemberMessage("");
+  }catch(err){
+    setMemberMessage(err.message||"Login belum berhasil. Silakan coba lagi.");
+  }finally{
+    button.disabled=false;
+  }
 });
+
 $("#memberGoogleLogin").addEventListener("click",()=>{
   if(!supabaseReady()){setMemberMessage("Koneksi Supabase belum tersedia.");return;}
   const redirect=window.location.origin+window.location.pathname;
@@ -126,7 +171,7 @@ function handleMemberEmailReturn(){
   const params=new URLSearchParams(window.location.search);
   if(params.get("member")==="verified"){
     openMemberModal();setMemberMode("login");
-    setMemberMessage("Email MoonBbies berhasil dikonfirmasi! Sekarang login menggunakan email dan password yang kamu daftarkan.");
+    setMemberMessage("Email MoonBbies berhasil dikonfirmasi! Sekarang login menggunakan nomor HP atau email dan password yang kamu daftarkan.");
     history.replaceState(null,"",window.location.pathname+window.location.hash);
   }
 }

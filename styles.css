@@ -141,3 +141,6 @@
 #memberPhoneForm label{display:grid;gap:6px;font-weight:800;color:#5c3b05}
 #memberPhoneForm input{width:100%;border:1px solid #ded2bd;border-radius:12px;padding:13px;font:inherit;background:#fff}
 #memberPhoneView[hidden],#memberAccountView[hidden],#memberAuthView[hidden]{display:none!important}
+
+/* Ensure hidden auth fields stay hidden despite grid/flex form styles. */
+#memberNameField[hidden],#memberPhoneField[hidden],#memberIdentifierField[hidden],#memberEmailField[hidden],.member-google-button[hidden]{display:none!important}
