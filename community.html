@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#FEF4E8"><title>MoonBbies Community — DalBbang</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="community.css"></head>
+<body><div class="announcement">A little happiness is shared ♡</div>
+<header class="site-header"><a class="brand" href="./index.html"><img src="./assets/logo-dalbbang.webp" alt=""><span>DalBbang</span></a>
+<nav class="nav"><a href="./index.html">Home</a><a href="#share">Share your moment</a><a href="#wall">Community wall</a></nav></header>
+<main class="community-wrap">
+<section class="community-hero"><p class="eyebrow">A LITTLE SPACE FOR MOONBBIES</p><h1>Share a little <em>happiness.</em></h1>
+<p>Bagikan pengalaman atau foto cookies favoritmu. Setiap kontribusi akan diperiksa tim DalBbang sebelum ditampilkan.</p>
+<div id="sessionStatus" class="community-note">Memeriksa akun MoonBbies...</div></section>
+<section id="share" class="community-grid">
+<article class="community-card"><p class="eyebrow">YOUR WORDS MATTER</p><h2>Tulis testimoni</h2><form id="testimonialForm">
+<label>Rating</label><div class="rating-input" role="radiogroup" aria-label="Rating bintang">
+<label><input type="radio" name="rating" value="1" required><span>★</span></label><label><input type="radio" name="rating" value="2"><span>★</span></label><label><input type="radio" name="rating" value="3"><span>★</span></label><label><input type="radio" name="rating" value="4"><span>★</span></label><label><input type="radio" name="rating" value="5"><span>★</span></label></div>
+<label for="testimonialText">Ceritakan pengalamanmu</label><textarea id="testimonialText" name="message" minlength="5" maxlength="1000" required placeholder="Cookies favoritmu apa? Ceritakan di sini..."></textarea>
+<button class="primary-button" type="submit">Kirim testimoni ↗</button></form></article>
+<article class="community-card"><p class="eyebrow">SHOW YOUR COOKIE LOVE</p><h2>Upload foto cookies</h2><form id="galleryForm">
+<label for="galleryImage">Foto cookies (JPG, PNG, WebP · maks. 5 MB)</label><input id="galleryImage" type="file" accept="image/jpeg,image/png,image/webp" required>
+<label for="galleryCaption">Cerita singkat (opsional)</label><textarea id="galleryCaption" name="message" maxlength="300" placeholder="Momen manis bersama DalBbang..."></textarea>
+<button class="primary-button" type="submit">Kirim ke galeri ↗</button></form></article></section>
+<p id="communityMessage" class="community-message" role="status"></p>
+<section class="community-card my-submissions"><p class="eyebrow">YOUR CONTRIBUTIONS</p><h2>Kontribusiku</h2><div id="myEntries">Login untuk melihat kontribusimu.</div><div id="myReward"></div></section>
+<section id="wall" class="community-card"><p class="eyebrow">FROM OUR MOONBBIES</p><h2>Community wall</h2><div id="communityWall" class="community-wall">Memuat kontribusi...</div></section>
+</main><footer class="footer"><a class="footer-brand" href="./index.html"><img src="assets/logo-dalbbang.webp" alt="DalBbang"></a><p>Little cookies, big happiness ♡</p><small>© <span id="year"></span> DalBbang.</small></footer>
+<script src="config.js?v=2.7.0"></script><script src="community.js?v=2.7.0"></script></body></html>
