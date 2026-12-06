@@ -1,17 +1,107 @@
 const cfg=window.DALBBANG_CONFIG||{};const $=s=>document.querySelector(s);let accessToken=null,user=null,adminProfile=null,showArchivedOrders=false;
 const money=n=>"Rp"+Number(n||0).toLocaleString("id-ID");
-async function api(path,{method="GET",body=null}={}){const res=await fetch(cfg.supabaseUrl.replace(/\/$/,"")+path,{method,headers:{"Content-Type":"application/json","apikey":cfg.supabaseAnonKey,"Authorization":"Bearer "+(accessToken||cfg.supabaseAnonKey),...(method==="GET"?{"Prefer":"count=exact"}:{"Prefer":"return=representation"})},body:body?JSON.stringify(body):undefined});const txt=await res.text();let data;try{data=txt?JSON.parse(txt):null}catch{data=txt}if(!res.ok)throw new Error(data?.message||data?.hint||data?.details||"Permintaan gagal ("+res.status+")");return data}
+async function api(path,{method="GET",body=null,headers={}}={}){const res=await fetch(cfg.supabaseUrl.replace(/\/$/,"")+path,{method,headers:{"Content-Type":"application/json","apikey":cfg.supabaseAnonKey,"Authorization":"Bearer "+(accessToken||cfg.supabaseAnonKey),...(method==="GET"?{"Prefer":"count=exact"}:{"Prefer":"return=representation"}),...headers},body:body?JSON.stringify(body):undefined});const txt=await res.text();let data;try{data=txt?JSON.parse(txt):null}catch{data=txt}if(!res.ok)throw new Error(data?.message||data?.hint||data?.details||"Permintaan gagal ("+res.status+")");return data}
 function showMessage(msg,kind=""){const el=$("#dashboardMessage");el.textContent=msg;el.className="message "+kind}
 async function signIn(email,password){const res=await fetch(cfg.supabaseUrl.replace(/\/$/,"")+"/auth/v1/token?grant_type=password",{method:"POST",headers:{"Content-Type":"application/json","apikey":cfg.supabaseAnonKey},body:JSON.stringify({email,password})});const data=await res.json();if(!res.ok)throw new Error(data.msg||data.message||"Email atau password tidak cocok.");accessToken=data.access_token;user=data.user;const rows=await api("/rest/v1/admin_users?select=display_name,role,active&user_id=eq."+encodeURIComponent(user.id));if(!rows?.length||!rows[0].active)throw new Error("Akun ini belum diberi akses Dashboard DalBbang. Hubungi pemilik.");adminProfile=rows[0];sessionStorage.setItem("dalbbang_admin_session",JSON.stringify({accessToken,user,adminProfile}));}
 function signOut(){accessToken=null;user=null;adminProfile=null;sessionStorage.removeItem("dalbbang_admin_session");try{localStorage.removeItem("dalbbang_moonbbies_session")}catch(e){}$("#dashboardView").hidden=true;$("#loginView").hidden=false}
-async function openDashboard(){ $("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await Promise.all([loadOrders(),loadProducts(),loadVouchers(),loadMembers()]);}
+async function openDashboard(){ $("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await Promise.all([loadOrders(),loadProducts(),loadVouchers(),loadMembers(),loadRecap()]);}
 function fmtDate(s){if(!s)return "—";return new Date(s).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})}
 function statusLabel(s){return ({pending_confirmation:"Menunggu konfirmasi",confirmed:"Dikonfirmasi",rejected:"Ditolak",completed:"Selesai",unpaid:"Belum dibayar",pending_verification:"Menunggu verifikasi",verified:"Terverifikasi"})[s]||s}
 async function loadOrders(){const list=$("#ordersList");list.innerHTML='<p class="muted">Memuat pesanan...</p>';try{let rows;const archiveFilter=showArchivedOrders?"&archived_at=not.is.null":"&archived_at=is.null";try{rows=await api("/rest/v1/orders?select=*&order=created_at.desc&limit=200"+archiveFilter);}catch(primaryError){if(/archived_at|column .* does not exist|schema cache/i.test(primaryError.message)){rows=await api("/rest/v1/orders?select=*&order=created_at.desc&limit=200");showMessage("Kolom arsip belum tersedia. Pesanan ditampilkan tanpa filter arsip; jalankan migration v2.3.3.","error");}else throw primaryError;}$("#pendingCount").textContent=rows.filter(x=>x.order_status==="pending_confirmation").length;$("#paymentCount").textContent=rows.filter(x=>["unpaid","pending_verification"].includes(x.payment_status)).length;$("#totalCount").textContent=rows.length;list.innerHTML=rows.length?rows.map(o=>{let items=[];try{items=Array.isArray(o.items)?o.items:JSON.parse(o.items)}catch{};const names=items.map(i=>(i.name||i.id)+" × "+i.quantity).join(" · ");return `<article class="order-card"><div class="order-top"><div><div class="order-code">${o.order_code}</div><small>${fmtDate(o.created_at)}</small></div><div><span class="pill ${o.order_status==="confirmed"?"green":o.order_status==="rejected"?"red":""}">${statusLabel(o.order_status)}</span></div></div><div class="order-meta"><b>${o.customer_name}</b> · ${o.customer_phone}<br>Tanggal pesanan: ${o.scheduled_date||"—"}<br>${o.fulfillment_type||"—"} ${o.shipping_carrier?"· "+o.shipping_carrier:""}<br>${o.customer_address||"Alamat tidak diperlukan (pickup)"}<br>Pembayaran: ${o.payment_method?.toUpperCase()||"QRIS"} · ${statusLabel(o.payment_status)}</div><div class="order-items">${names||"Detail produk tidak tersedia"}</div><div class="order-total">${money(o.total)}</div><div class="order-actions">${o.order_status==="pending_confirmation"?`<button class="confirm" data-confirm="${o.id}">Konfirmasi & kurangi stok</button><button data-reject="${o.id}">Tolak pesanan</button>`:""}${o.payment_method==="qris"&&o.payment_status!=="verified"?`<button class="verify" data-payment="${o.id}" data-value="verified">Tandai QRIS lunas</button>`:""}${o.payment_method==="cash"&&o.payment_status!=="verified"?`<button class="verify" data-payment="${o.id}" data-value="verified">Tandai cash diterima</button>`:""}${o.payment_status==="verified"?'<span class="pill green">Pembayaran beres</span>':""}${o.order_status==="confirmed"?`<button data-complete="${o.id}">Tandai selesai</button>`:""}${o.archived_at?`<button data-restore-order="${o.id}">Pulihkan dari arsip</button>`:`<button data-archive-order="${o.id}">Arsipkan pesanan</button>`}</div></article>`}).join(""):'<p class="muted">Belum ada pesanan.</p>';}catch(e){list.innerHTML='<p class="message">'+e.message+'</p>';}}
 async function loadProducts(){const list=$("#productsList");list.innerHTML='<p class="muted">Memuat produk...</p>';try{const rows=await api("/rest/v1/products?select=id,name,unit_price,stock,active&order=name.asc");list.innerHTML=rows.map(p=>`<div class="product-row"><div><b>${p.name}</b><small>${money(p.unit_price)} · ${p.active?"Aktif":"Nonaktif"}</small></div><label><small>Stok (kosong = tak dibatasi)</small><input type="number" min="0" step="1" data-stock="${p.id}" value="${p.stock===null?"":p.stock}" placeholder="∞"></label><label><small>Status</small><select data-active="${p.id}"><option value="true" ${p.active?"selected":""}>Aktif</option><option value="false" ${!p.active?"selected":""}>Nonaktif</option></select></label><button data-save-product="${p.id}">Simpan</button></div>`).join("");}catch(e){list.innerHTML='<p class="message">'+e.message+'</p>';}}
+
+// Monthly business recap. Revenue is counted only for orders with verified payment.
+let recapRows=[],recapMonthKey="";
+const recapEsc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function currentMonthKey(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+function rupiah(n){return "Rp"+Number(n||0).toLocaleString("id-ID");}
+function recapItems(row){let v=row.items;try{if(typeof v==="string")v=JSON.parse(v);}catch{v=[];}return Array.isArray(v)?v:[];}
+async function fetchMonthOrders(monthKey){
+  const [year,month]=monthKey.split("-").map(Number);
+  if(!year||!month||month<1||month>12)throw new Error("Pilih bulan rekapan yang valid.");
+  const start=new Date(Date.UTC(year,month-1,1,-7)).toISOString();
+  const end=new Date(Date.UTC(year,month,1,-7)).toISOString();
+  const base="/rest/v1/orders?select=id,order_code,created_at,order_status,payment_status,total,items,fulfillment_type,shipping_carrier"
+    +"&created_at=gte."+encodeURIComponent(start)
+    +"&created_at=lt."+encodeURIComponent(end)
+    +"&order=created_at.asc,id.asc";
+  const all=[];let offset=0,pageSize=1000;
+  while(true){
+    const page=await api(base,{headers:{"Range":offset+"-"+(offset+pageSize-1)}});
+    if(!Array.isArray(page))throw new Error("Format data pesanan tidak sesuai.");
+    all.push(...page);
+    if(page.length<pageSize)break;
+    offset+=pageSize;
+  }
+  return all;
+}
+function renderRecap(rows,monthKey){
+  const paid=rows.filter(o=>o.payment_status==="verified");
+  const pending=rows.filter(o=>["unpaid","pending_verification"].includes(o.payment_status));
+  const rejected=rows.filter(o=>o.order_status==="rejected"||o.payment_status==="rejected");
+  const revenue=paid.reduce((s,o)=>s+Number(o.total||0),0);
+  const avg=paid.length?Math.round(revenue/paid.length):0;
+  $("#recapSummary").innerHTML=[
+    ["Total pesanan",rows.length.toLocaleString("id-ID"),"Semua pesanan pada bulan ini"],
+    ["Omzet terverifikasi",rupiah(revenue),"Hanya pembayaran berstatus terverifikasi"],
+    ["Pesanan dibayar",paid.length.toLocaleString("id-ID"),"Pembayaran sudah diverifikasi"],
+    ["Rata-rata transaksi",rupiah(avg),"Omzet terverifikasi ÷ pesanan dibayar"],
+    ["Menunggu pembayaran",pending.length.toLocaleString("id-ID"),"Belum lunas / menunggu verifikasi"],
+    ["Ditolak",rejected.length.toLocaleString("id-ID"),"Pesanan atau pembayaran ditolak"]
+  ].map(([label,value,note])=>`<article><span>${label}</span><strong>${value}</strong><small>${note}</small></article>`).join("");
+
+  const productTotals=new Map(),fulfillmentTotals=new Map(),dailyTotals=new Map();
+  for(const o of paid){
+    const date=new Date(o.created_at).toLocaleDateString("sv-SE",{timeZone:"Asia/Jakarta"});
+    dailyTotals.set(date,(dailyTotals.get(date)||0)+Number(o.total||0));
+    const fulfillment=o.fulfillment_type==="out_of_town"?"Luar kota":o.fulfillment_type==="pickup"?"Pickup":"Delivery lokal";
+    fulfillmentTotals.set(fulfillment,(fulfillmentTotals.get(fulfillment)||0)+1);
+    for(const item of recapItems(o)){
+      const name=item.name||item.product_name||item.id||"Produk";
+      const qty=Math.max(0,Number(item.quantity||0));
+      productTotals.set(String(name),(productTotals.get(String(name))||0)+qty);
+    }
+  }
+  const topProducts=[...productTotals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);
+  $("#recapTopProducts").innerHTML=topProducts.length?topProducts.map(([name,qty],i)=>`<div class="recap-rank"><b>${i+1}. ${recapEsc(name)}</b><strong>${qty.toLocaleString("id-ID")} pcs</strong></div>`).join(""):'<p class="muted">Belum ada produk terjual dengan pembayaran terverifikasi.</p>';
+  const fulfillment=[...fulfillmentTotals.entries()].sort((a,b)=>b[1]-a[1]);
+  $("#recapFulfillment").innerHTML=fulfillment.length?fulfillment.map(([name,count])=>`<div class="recap-rank"><b>${recapEsc(name)}</b><strong>${count} pesanan</strong></div>`).join(""):'<p class="muted">Belum ada pengiriman terverifikasi.</p>';
+
+  const days=Object.entries(dailyTotals).sort((a,b)=>a[0].localeCompare(b[0]));
+  const max=Math.max(1,...days.map(x=>x[1]));
+  $("#recapDaily").innerHTML=days.length?days.map(([date,value])=>`<div class="recap-day"><span>${new Date(date+"T12:00:00+07:00").toLocaleDateString("id-ID",{day:"2-digit",month:"short",timeZone:"Asia/Jakarta"})}</span><div class="recap-bar-track"><i style="width:${Math.max(2,value/max*100)}%"></i></div><b>${rupiah(value)}</b></div>`).join(""):'<p class="muted">Belum ada omzet terverifikasi pada bulan ini.</p>';
+  $("#recapFootnote").textContent=`Periode ${monthKey}. Omzet, produk terlaris, tren harian, dan metode penerimaan dihitung dari pesanan dengan payment_status = verified. Pesanan arsip tetap ikut dihitung agar rekapan historis tidak berubah.`;
+  $("#exportRecap").disabled=rows.length===0;
+}
+async function loadRecap(){
+  const input=$("#recapMonth");if(!input)return;
+  if(!input.value)input.value=currentMonthKey();
+  const monthKey=input.value,button=$("#loadRecap");
+  button.disabled=true;$("#recapSummary").innerHTML='<p class="muted">Menghitung rekapan...</p>';
+  try{
+    recapRows=await fetchMonthOrders(monthKey);recapMonthKey=monthKey;renderRecap(recapRows,monthKey);
+    $("#recapStatus").textContent=`${recapRows.length.toLocaleString("id-ID")} pesanan ditemukan.`;
+  }catch(e){$("#recapSummary").innerHTML=`<p class="message error">${recapEsc(e.message)}</p>`;$("#recapStatus").textContent="Rekapan gagal dimuat.";}
+  finally{button.disabled=false;}
+}
+function exportRecapCsv(){
+  if(!recapRows.length)return;
+  const paid=recapRows.filter(o=>o.payment_status==="verified");
+  const revenue=paid.reduce((s,o)=>s+Number(o.total||0),0);
+  const lines=[["Periode",recapMonthKey],["Total pesanan",recapRows.length],["Pesanan dibayar",paid.length],["Omzet terverifikasi",revenue],[],["Order ID","Tanggal","Status pesanan","Status pembayaran","Metode penerimaan","Kurir","Total"]];
+  for(const o of recapRows)lines.push([o.order_code,o.created_at,o.order_status,o.payment_status,o.fulfillment_type,o.shipping_carrier,Number(o.total||0)]);
+  const csv=lines.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=`DalBbang-Rekapan-${recapMonthKey}.csv`;a.click();URL.revokeObjectURL(url);
+}
+$("#loadRecap").addEventListener("click",loadRecap);
+$("#recapMonth").value=currentMonthKey();
+$("#exportRecap").addEventListener("click",exportRecapCsv);
+
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;b.textContent="Memeriksa...";$("#loginMessage").textContent="";try{const d=new FormData(e.currentTarget);await signIn(d.get("email"),d.get("password"));await openDashboard()}catch(err){$("#loginMessage").textContent=err.message;signOut()}finally{b.disabled=false;b.textContent="Masuk ke dashboard"}});
 $("#logoutButton").addEventListener("click",signOut);$("#refreshOrders").addEventListener("click",loadOrders);$("#refreshProducts").addEventListener("click",loadProducts);$("#refreshVouchers").addEventListener("click",loadVouchers);$("#refreshMembers").addEventListener("click",loadMembers);
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#ordersTab").hidden=b.dataset.tab!=="orders";$("#stockTab").hidden=b.dataset.tab!=="stock";$("#vouchersTab").hidden=b.dataset.tab!=="vouchers";$("#membersTab").hidden=b.dataset.tab!=="members";}));
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));["orders","stock","vouchers","members","recap"].forEach(name=>$("#"+name+"Tab").hidden=b.dataset.tab!==name);if(b.dataset.tab==="recap")loadRecap();}));
 $("#ordersList").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;try{b.disabled=true;if(b.dataset.confirm){const r=await api("/rest/v1/rpc/admin_confirm_order",{method:"POST",body:{p_order_id:Number(b.dataset.confirm)}});showMessage(r.message||"Pesanan dikonfirmasi.","success");await Promise.all([loadOrders(),loadProducts(),loadVouchers(),loadMembers()]);}else if(b.dataset.reject){await api("/rest/v1/orders?id=eq."+b.dataset.reject,{method:"PATCH",body:{order_status:"rejected"}});showMessage("Pesanan ditolak.");await loadOrders();}else if(b.dataset.payment){await api("/rest/v1/orders?id=eq."+b.dataset.payment,{method:"PATCH",body:{payment_status:b.dataset.value,payment_updated_at:new Date().toISOString()}});showMessage("Status pembayaran diperbarui.");await loadOrders();}else if(b.dataset.complete){await api("/rest/v1/orders?id=eq."+b.dataset.complete,{method:"PATCH",body:{order_status:"completed"}});showMessage("Pesanan ditandai selesai.");await loadOrders();}else if(b.dataset.archiveOrder){if(!confirm("Arsipkan pesanan ini? Data tidak dihapus permanen dan dapat dipulihkan."))return;await api("/rest/v1/orders?id=eq."+b.dataset.archiveOrder,{method:"PATCH",body:{archived_at:new Date().toISOString(),archived_by:user.id}});showMessage("Pesanan dipindahkan ke arsip.");await loadOrders();}else if(b.dataset.restoreOrder){await api("/rest/v1/orders?id=eq."+b.dataset.restoreOrder,{method:"PATCH",body:{archived_at:null,archived_by:null}});showMessage("Pesanan dipulihkan.");await loadOrders();}}catch(err){showMessage(err.message,"error");}finally{b.disabled=false;}});
 $("#productsList").addEventListener("click",async e=>{const b=e.target.closest("[data-save-product]");if(!b)return;const id=b.dataset.saveProduct;const stockInput=$(`[data-stock="${CSS.escape(id)}"]`);const activeInput=$(`[data-active="${CSS.escape(id)}"]`);const raw=stockInput.value.trim();if(raw!==""&&(!Number.isInteger(Number(raw))||Number(raw)<0)){showMessage("Stok harus angka bulat 0 atau lebih.","error");return;}b.disabled=true;try{await api("/rest/v1/products?id=eq."+encodeURIComponent(id),{method:"PATCH",body:{stock:raw===""?null:Number(raw),active:activeInput.value==="true",updated_at:new Date().toISOString()}});showMessage("Stok "+id+" berhasil diperbarui.","success");await loadProducts();}catch(err){showMessage(err.message,"error");}finally{b.disabled=false;}});
 try{

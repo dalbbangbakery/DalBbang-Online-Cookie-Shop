@@ -2,3 +2,30 @@
 .voucher-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:15px;background:#fff8ef;border:1px solid #eee1d1;border-radius:14px;margin-bottom:18px}.voucher-form label{font-size:11px;font-weight:900;color:#78592c}.voucher-form input,.voucher-form select{display:block;width:100%;padding:10px;border:1px solid #e3d2be;border-radius:9px;margin-top:5px;background:#fffdf9;color:#56380c;font:700 13px Nunito}.voucher-form .primary{grid-column:1/-1;margin:0}@media(max-width:550px){.voucher-form{grid-template-columns:1fr}}
 
 .panel-tools{display:flex;align-items:center;gap:12px}.archive-toggle{font-size:12px;font-weight:800;color:#896b40;display:flex;align-items:center;gap:6px}.archive-toggle input{accent-color:#5b3908}.order-actions button[data-archive-order],.order-actions button[data-delete-voucher]{background:#f8e3dd;color:#8d4936}.order-actions button[data-restore-order]{background:#e5f1df;color:#557644}@media(max-width:550px){.panel-tools{align-items:flex-end;flex-direction:column;gap:6px}}
+
+/* Monthly recap v2.5.0 */
+.recap-tools{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.recap-tools label{font-size:11px;font-weight:900;color:#78592c}
+.recap-tools input{display:block;padding:10px;border:1px solid #e3d2be;border-radius:9px;background:#fff;color:#56380c;font:800 13px Nunito}
+.recap-export{width:auto;margin:0;padding:10px 14px}
+.recap-export:disabled{opacity:.45;cursor:not-allowed}
+.recap-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.recap-summary article{background:#fff8ef;border:1px solid #eee1d1;border-radius:13px;padding:15px;min-width:0}
+.recap-summary span{display:block;font-size:11px;color:#907958;font-weight:900}
+.recap-summary strong{display:block;font:clamp(19px,3vw,27px) Jua;margin:7px 0;overflow-wrap:anywhere}
+.recap-summary small{display:block;font-size:10px;color:#a08c70;line-height:1.45}
+.recap-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.recap-card{border:1px solid #eee1d1;border-radius:14px;background:#fff;padding:16px}
+.recap-card h3{font:22px Jua;margin:0 0 5px}
+.recap-card>p{font-size:11px;margin:0 0 12px}
+.recap-rank{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1e7db;font-size:12px}
+.recap-rank:last-child{border-bottom:0}
+.recap-rank strong{white-space:nowrap}
+.recap-day{display:grid;grid-template-columns:58px minmax(60px,1fr) minmax(90px,auto);align-items:center;gap:9px;padding:6px 0;font-size:11px}
+.recap-day>span{color:#8a7558;font-weight:800}
+.recap-day>b{text-align:right;font-size:11px}
+.recap-bar-track{height:9px;background:#f4eadc;border-radius:10px;overflow:hidden}
+.recap-bar-track i{display:block;height:100%;background:#9b7134;border-radius:10px;min-width:2px}
+.recap-footnote{font-size:10px!important;color:#9b896f!important;margin-top:14px}
+@media(max-width:700px){.recap-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.recap-columns{grid-template-columns:1fr}.panel-heading:has(.recap-tools){align-items:flex-start;flex-direction:column}.recap-tools{width:100%}.recap-tools input{flex:1;min-width:130px}}
+@media(max-width:420px){.recap-summary strong{font-size:19px}.recap-day{grid-template-columns:48px minmax(35px,1fr) minmax(75px,auto);gap:6px}.recap-day>b{font-size:10px}}
