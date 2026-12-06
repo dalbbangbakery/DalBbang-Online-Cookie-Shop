@@ -29,3 +29,5 @@
 .recap-footnote{font-size:10px!important;color:#9b896f!important;margin-top:14px}
 @media(max-width:700px){.recap-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.recap-columns{grid-template-columns:1fr}.panel-heading:has(.recap-tools){align-items:flex-start;flex-direction:column}.recap-tools{width:100%}.recap-tools input{flex:1;min-width:130px}}
 @media(max-width:420px){.recap-summary strong{font-size:19px}.recap-day{grid-template-columns:48px minmax(35px,1fr) minmax(75px,auto);gap:6px}.recap-day>b{font-size:10px}}
+
+button.danger{background:#9f3d35;color:#fff;border:1px solid #9f3d35}button.danger:hover{filter:brightness(.94)}
