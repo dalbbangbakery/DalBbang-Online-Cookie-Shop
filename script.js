@@ -10,14 +10,21 @@ const CHECKOUT_STORAGE_KEY="dalbbang_checkout_v24";
 const LEGACY_CHECKOUT_STORAGE_KEY="dalbbang_checkout_v22";
 const OLDER_CHECKOUT_STORAGE_KEY="dalbbang_checkout_v21";
 let inventoryReady=false;
+// Do not allow startup UI updates to overwrite persisted checkout before restore finishes.
+let checkoutStateReady=false;
 function saveCheckoutState(){
+  if(!checkoutStateReady)return;
   const form=$("#checkoutForm"); if(!form)return;
   const fields={}; new FormData(form).forEach((v,k)=>{fields[k]=v});
   const payment=document.querySelector('input[name="paymentMethod"]:checked');
   try{localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify({cart,fields,promoInput:$("#promoInput")?.value||"",paymentMethod:payment?.value||"qris",appliedPromo,checkoutOpen:!form.hidden,submittedOrder,savedAt:Date.now()}));}catch(e){}
 }
 function restoreCheckoutState(){
-  try{const saved=JSON.parse(localStorage.getItem(CHECKOUT_STORAGE_KEY)||localStorage.getItem(LEGACY_CHECKOUT_STORAGE_KEY)||localStorage.getItem(OLDER_CHECKOUT_STORAGE_KEY)||"null");if(!saved)return;
+  try{
+    const raw=localStorage.getItem(CHECKOUT_STORAGE_KEY)||localStorage.getItem(LEGACY_CHECKOUT_STORAGE_KEY)||localStorage.getItem(OLDER_CHECKOUT_STORAGE_KEY);
+    if(!raw){checkoutStateReady=true;return;}
+    const saved=JSON.parse(raw);
+    if(!saved||typeof saved!=="object")throw new Error("Saved checkout data is invalid.");
     if(saved.cart&&typeof saved.cart==="object"){
       const valid={}; Object.entries(saved.cart).forEach(([id,qty])=>{const product=products.find(p=>p.id===id);const n=Math.floor(Number(qty));if(product&&Number.isFinite(n)&&n>0)valid[id]=Number.isInteger(product.stock)&&product.stock!==null?Math.min(n,product.stock):Math.min(n,99)});cart=valid;
     }
@@ -28,10 +35,17 @@ function restoreCheckoutState(){
     const radio=document.querySelector(`input[name="paymentMethod"][value="${saved.paymentMethod||"qris"}"]`);if(radio)radio.checked=true;
     if(saved.checkoutOpen||submittedOrder){$("#cartItems").hidden=true;$("#cartEmpty").hidden=true;$("#cartFoot").hidden=true;$("#checkoutForm").hidden=false;}
     if(submittedOrder){const status=$("#checkoutStatus");if(status)status.textContent=`Pesanan ${submittedOrder.order_code} sudah tercatat. Detail checkout tetap disimpan di perangkat ini. Selesaikan pembayaran/kirim bukti melalui WhatsApp. Jangan tekan buat pesanan lagi untuk order yang sama.`;const submit=$("#submitOrder");if(submit){submit.disabled=true;submit.textContent="Pesanan sudah tercatat";}const resume=$("#newOrderButton");if(resume)resume.hidden=false;}
-  }catch(e){}
+    checkoutStateReady=true;
+  }catch(e){
+    // Keep saving disabled if restore fails; never replace a possibly recoverable record with blanks.
+    console.warn("Checkout restore failed; preserving stored data.",e);
+    checkoutStateReady=false;
+  }
 }
 function clearCheckoutState(){submittedOrder=null;try{localStorage.removeItem(CHECKOUT_STORAGE_KEY);localStorage.removeItem(LEGACY_CHECKOUT_STORAGE_KEY);localStorage.removeItem(OLDER_CHECKOUT_STORAGE_KEY)}catch(e){}}
 function startFreshOrder(){if(!confirm("Mulai pesanan baru? Data checkout dan keranjang yang tersimpan akan dibersihkan."))return;cart={};appliedPromo=null;submittedOrder=null;clearCheckoutState();const form=$("#checkoutForm");if(form)form.reset();$("#checkoutForm").hidden=true;$("#cartItems").hidden=false;$("#cartEmpty").hidden=false;$("#cartFoot").hidden=false;$("#newOrderButton").hidden=true;$("#checkoutStatus").textContent="";$("#submitOrder").disabled=false;renderProducts();renderCart();saveCheckoutState();}
+// Restore synchronously before attaching any autosave behavior or running UI initialization.
+restoreCheckoutState();
 window.addEventListener("pagehide",saveCheckoutState);
 window.addEventListener("beforeunload",saveCheckoutState);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveCheckoutState()});
@@ -355,7 +369,6 @@ $("#checkoutForm").addEventListener("submit",async e=>{
 });
 $("#newOrderButton")?.addEventListener("click",startFreshOrder);
 $("#menuToggle").addEventListener("click",()=>{const opened=$("#nav").classList.toggle("nav-open");$("#menuToggle").setAttribute("aria-expanded",String(opened))});$("#nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("#nav").classList.remove("nav-open");$("#menuToggle").setAttribute("aria-expanded","false")}));document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});$("#year").textContent=new Date().getFullYear();async function loadInventory(){try{products.forEach(p=>p.active=false);const rows=await rpc("public_product_inventory",{});(rows||[]).forEach(row=>{const p=products.find(x=>x.id===row.id);if(p){p.stock=row.stock===null?null:Number(row.stock);p.active=row.active!==false;}});inventoryReady=true;renderProducts()}catch(e){products.forEach(p=>p.active=true);console.warn("Inventory not loaded; storefront will use catalog defaults.",e);renderProducts()}}
-restoreCheckoutState();
 updatePickupTimeLimit();
 restoreMemberSession();
 handleMemberEmailReturn();
