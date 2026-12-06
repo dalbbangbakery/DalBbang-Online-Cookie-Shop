@@ -4,6 +4,8 @@ let session=null,profile=null;
 const base=(cfg.supabaseUrl||"").replace(/\/$/,""),anon=cfg.supabaseAnonKey;
 function headers(token=session?.access_token||anon){return {"apikey":anon,"Authorization":"Bearer "+token,"Content-Type":"application/json"}}
 async function req(path,opts={}){let r=await fetch(base+path,{...opts,headers:{...headers(),...(opts.headers||{})}});let d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||d.error||d.msg||"Permintaan gagal ("+r.status+")");return d}
+function syncRating(){const selected=Number(document.querySelector('input[name="rating"]:checked')?.value||0);document.querySelectorAll(".rating-input label").forEach((label)=>{const value=Number(label.querySelector("input")?.value||0);label.classList.toggle("is-active",value>0&&value<=selected);});}
+document.querySelectorAll('input[name="rating"]').forEach(input=>input.addEventListener("change",syncRating));
 function msg(s,type=""){const el=$("#communityMessage");el.textContent=s;el.className="community-message "+type}
 async function init(){
  $("#year").textContent=new Date().getFullYear();
