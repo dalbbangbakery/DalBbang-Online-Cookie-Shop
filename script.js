@@ -5,9 +5,10 @@ const money=n=>"Rp"+Number(n||0).toLocaleString("id-ID");
 const products=window.DALBBANG_PRODUCTS||[];
 const config=window.DALBBANG_CONFIG||{};
 let cart={}, activeFilter="all", appliedPromo=null, submittedOrder=null;
-const CHECKOUT_STORAGE_KEY="dalbbang_checkout_v22";
+const CHECKOUT_STORAGE_KEY="dalbbang_checkout_v24";
 // Keep a one-time compatibility path for carts saved by v2.1.
-const LEGACY_CHECKOUT_STORAGE_KEY="dalbbang_checkout_v21";
+const LEGACY_CHECKOUT_STORAGE_KEY="dalbbang_checkout_v22";
+const OLDER_CHECKOUT_STORAGE_KEY="dalbbang_checkout_v21";
 let inventoryReady=false;
 function saveCheckoutState(){
   const form=$("#checkoutForm"); if(!form)return;
@@ -16,7 +17,7 @@ function saveCheckoutState(){
   try{localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify({cart,fields,promoInput:$("#promoInput")?.value||"",paymentMethod:payment?.value||"qris",appliedPromo,checkoutOpen:!form.hidden,submittedOrder,savedAt:Date.now()}));}catch(e){}
 }
 function restoreCheckoutState(){
-  try{const saved=JSON.parse(localStorage.getItem(CHECKOUT_STORAGE_KEY)||localStorage.getItem(LEGACY_CHECKOUT_STORAGE_KEY)||"null");if(!saved)return;
+  try{const saved=JSON.parse(localStorage.getItem(CHECKOUT_STORAGE_KEY)||localStorage.getItem(LEGACY_CHECKOUT_STORAGE_KEY)||localStorage.getItem(OLDER_CHECKOUT_STORAGE_KEY)||"null");if(!saved)return;
     if(saved.cart&&typeof saved.cart==="object"){
       const valid={}; Object.entries(saved.cart).forEach(([id,qty])=>{const product=products.find(p=>p.id===id);const n=Math.floor(Number(qty));if(product&&Number.isFinite(n)&&n>0)valid[id]=Number.isInteger(product.stock)&&product.stock!==null?Math.min(n,product.stock):Math.min(n,99)});cart=valid;
     }
@@ -29,7 +30,7 @@ function restoreCheckoutState(){
     if(submittedOrder){const status=$("#checkoutStatus");if(status)status.textContent=`Pesanan ${submittedOrder.order_code} sudah tercatat. Detail checkout tetap disimpan di perangkat ini. Selesaikan pembayaran/kirim bukti melalui WhatsApp. Jangan tekan buat pesanan lagi untuk order yang sama.`;const submit=$("#submitOrder");if(submit){submit.disabled=true;submit.textContent="Pesanan sudah tercatat";}const resume=$("#newOrderButton");if(resume)resume.hidden=false;}
   }catch(e){}
 }
-function clearCheckoutState(){submittedOrder=null;try{localStorage.removeItem(CHECKOUT_STORAGE_KEY);localStorage.removeItem(LEGACY_CHECKOUT_STORAGE_KEY)}catch(e){}}
+function clearCheckoutState(){submittedOrder=null;try{localStorage.removeItem(CHECKOUT_STORAGE_KEY);localStorage.removeItem(LEGACY_CHECKOUT_STORAGE_KEY);localStorage.removeItem(OLDER_CHECKOUT_STORAGE_KEY)}catch(e){}}
 function startFreshOrder(){if(!confirm("Mulai pesanan baru? Data checkout dan keranjang yang tersimpan akan dibersihkan."))return;cart={};appliedPromo=null;submittedOrder=null;clearCheckoutState();const form=$("#checkoutForm");if(form)form.reset();$("#checkoutForm").hidden=true;$("#cartItems").hidden=false;$("#cartEmpty").hidden=false;$("#cartFoot").hidden=false;$("#newOrderButton").hidden=true;$("#checkoutStatus").textContent="";$("#submitOrder").disabled=false;renderProducts();renderCart();saveCheckoutState();}
 window.addEventListener("pagehide",saveCheckoutState);
 window.addEventListener("beforeunload",saveCheckoutState);
@@ -243,7 +244,42 @@ document.querySelectorAll('input[name="paymentMethod"]').forEach(el=>el.addEvent
 function updateFulfillmentFields(){const type=$("#fulfillmentType").value;const isPickup=type==="pickup";$("#addressField").hidden=isPickup;$("#customerAddress").required=!isPickup;$("#pickupInfo").hidden=!isPickup;$("#shippingField").hidden=type!=="out_of_town";$("#shippingCarrier").required=type==="out_of_town";updateShippingLink();updatePaymentMethod()}
 function updateShippingLink(){const carrier=$("#shippingCarrier").value;const link=$("#shippingLink");link.href=carrier==="shopee"?"https://id.shp.ee/n3VP13Ef":"https://jet.co.id/rates";link.textContent=carrier==="shopee"?"Buka checkout ongkir Shopee ↗":"Cek tarif J&T ↗"}
 $("#fulfillmentType").addEventListener("change",updateFulfillmentFields);$("#shippingCarrier").addEventListener("change",updateShippingLink);
-const todayLocal=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})();$("#scheduledDate").min=todayLocal;
+const localDateString=(d)=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const todayLocal=localDateString(new Date());
+$("#scheduledDate").min=todayLocal;
+const scheduledTimeInput=$("#scheduledTime");
+function minimumPickupTime(dateValue){
+  const now=new Date();
+  const targetDate=dateValue||$("#scheduledDate").value||todayLocal;
+  if(targetDate!==todayLocal)return "00:00";
+  const min=new Date(now.getTime()+45*60*1000);
+  min.setMinutes(Math.ceil(min.getMinutes()/15)*15,0,0);
+  return String(min.getHours()).padStart(2,"0")+":"+String(min.getMinutes()).padStart(2,"0");
+}
+function updatePickupTimeLimit(){
+  if(!scheduledTimeInput)return;
+  const date=$("#scheduledDate").value||todayLocal;
+  scheduledTimeInput.min=minimumPickupTime(date);
+  if(date===todayLocal && scheduledTimeInput.value && scheduledTimeInput.value<scheduledTimeInput.min){
+    scheduledTimeInput.setCustomValidity("Waktu pengambilan minimal 45 menit dari sekarang.");
+  }else scheduledTimeInput.setCustomValidity("");
+  const help=$("#pickupTimeHelp");
+  if(help)help.textContent=date===todayLocal
+    ?"Paling cepat "+scheduledTimeInput.min+". Pemesanan minimal 45 menit sebelum pengambilan; pilihan per 15 menit."
+    :"Pemesanan minimal 45 menit sebelum waktu pengambilan. Pilihan waktu tersedia setiap 15 menit.";
+}
+function validatePickupSchedule(){
+  const date=$("#scheduledDate").value,time=scheduledTimeInput?.value;
+  if(!date||!time)throw new Error("Pilih tanggal dan jam pengambilan.");
+  if(date<todayLocal)throw new Error("Tanggal pengambilan tidak boleh di masa lalu.");
+  if(date===todayLocal&&time<minimumPickupTime(date))throw new Error("Waktu pengambilan minimal 45 menit dari sekarang. Silakan pilih jam berikutnya.");
+  const [hh,mm]=time.split(":").map(Number);
+  if(!Number.isInteger(hh)||!Number.isInteger(mm)||mm%15!==0)throw new Error("Pilih jam pengambilan dengan interval 15 menit.");
+}
+$("#scheduledDate").addEventListener("change",()=>{updatePickupTimeLimit();saveCheckoutState()});
+scheduledTimeInput.addEventListener("input",()=>{updatePickupTimeLimit();saveCheckoutState()});
+scheduledTimeInput.addEventListener("change",()=>{updatePickupTimeLimit();saveCheckoutState()});
+updatePickupTimeLimit();
 const qrisImage=$("#qrisImage");
 function enableCheckout(){updatePaymentMethod()}
 qrisImage.addEventListener("load",enableCheckout);
@@ -278,7 +314,8 @@ $("#checkoutForm").addEventListener("submit",async e=>{
       p_fulfillment_type:type,
       p_shipping_carrier:carrier,
       p_payment_proof_path:null,
-      p_payment_method:document.querySelector('input[name="paymentMethod"]:checked')?.value||"qris"
+      p_payment_method:document.querySelector('input[name="paymentMethod"]:checked')?.value||"qris",
+      p_scheduled_time:data.get("scheduledTime")
     });
     if(!result.success)throw new Error(result.message||"Pesanan belum berhasil dicatat.");
     const fulfillmentLabel=type==="pickup"?"Self pickup":type==="out_of_town"?"Pengiriman luar kota ("+(carrier==="jnt"?"J&T":"Shopee")+")":"Delivery lokal (gratis ongkir)";
@@ -289,7 +326,8 @@ $("#checkoutForm").addEventListener("submit",async e=>{
       "Order ID: "+result.order_code,
       "Nama: "+data.get("customerName"),
       "WhatsApp: "+data.get("customerPhone"),
-      "Tanggal pesanan: "+data.get("scheduledDate"),
+      "Tanggal pengambilan: "+data.get("scheduledDate"),
+      "Jam pengambilan: "+data.get("scheduledTime"),
       "Metode: "+fulfillmentLabel,
       "Pembayaran: "+(paymentMethod==="cash"?"Cash (bayar saat pickup/delivery lokal)":"QRIS (menunggu verifikasi)"),
       ...(address?["Alamat: "+address]:[]),
@@ -318,6 +356,7 @@ $("#checkoutForm").addEventListener("submit",async e=>{
 $("#newOrderButton")?.addEventListener("click",startFreshOrder);
 $("#menuToggle").addEventListener("click",()=>{const opened=$("#nav").classList.toggle("nav-open");$("#menuToggle").setAttribute("aria-expanded",String(opened))});$("#nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("#nav").classList.remove("nav-open");$("#menuToggle").setAttribute("aria-expanded","false")}));document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});$("#year").textContent=new Date().getFullYear();async function loadInventory(){try{products.forEach(p=>p.active=false);const rows=await rpc("public_product_inventory",{});(rows||[]).forEach(row=>{const p=products.find(x=>x.id===row.id);if(p){p.stock=row.stock===null?null:Number(row.stock);p.active=row.active!==false;}});inventoryReady=true;renderProducts()}catch(e){products.forEach(p=>p.active=true);console.warn("Inventory not loaded; storefront will use catalog defaults.",e);renderProducts()}}
 restoreCheckoutState();
+updatePickupTimeLimit();
 restoreMemberSession();
 handleMemberEmailReturn();
 restoreOAuthSession();

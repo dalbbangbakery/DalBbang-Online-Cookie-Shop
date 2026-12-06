@@ -114,7 +114,8 @@
       <div class="checkout-form-head"><button type="button" class="back-cart" id="backCart">← Back to basket</button><p class="eyebrow">ALMOST THERE, MOONBBIES</p><h3>Delivery details</h3><p>Isi detail pesananmu. Pilih tanggal yang kamu inginkan, lalu selesaikan pembayaran.</p></div>
       <label>Nama lengkap<input name="customerName" autocomplete="name" placeholder="Nama penerima" required></label>
       <label>Nomor WhatsApp<input name="customerPhone" type="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" required></label>
-      <label>Tanggal pemesanan<input name="scheduledDate" id="scheduledDate" type="date" required><small class="field-help">Pilih tanggal hari ini atau tanggal mendatang.</small></label>
+      <label>Tanggal pengambilan<input name="scheduledDate" id="scheduledDate" type="date" required><small class="field-help">Pilih tanggal pengambilan cookies.</small></label>
+      <label>Jam pengambilan<input name="scheduledTime" id="scheduledTime" type="time" step="900" required><small class="field-help" id="pickupTimeHelp">Pemesanan minimal 45 menit sebelum waktu pengambilan. Pilihan waktu tersedia setiap 15 menit.</small></label>
       <label>Metode penerimaan<select name="fulfillmentType" id="fulfillmentType" required><option value="local_delivery">Delivery lokal · Gratis ongkir</option><option value="pickup">Self pickup · Ambil di DalBbang</option><option value="out_of_town">Pengiriman luar kota</option></select></label>
       <div id="addressField"><label>Alamat lengkap<textarea name="customerAddress" id="customerAddress" autocomplete="street-address" rows="3" placeholder="Nama jalan, nomor rumah, kecamatan, kota"></textarea></label></div>
       <div id="pickupInfo" class="choice-info" hidden><b>Self pickup DalBbang</b><p>Pesanan bisa diambil langsung di lokasi DalBbang.</p><a href="https://maps.app.goo.gl/5GjiQ2cvMRT4oFPK8" target="_blank" rel="noopener">Buka lokasi DalBbang di Google Maps ↗</a></div>
