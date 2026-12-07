@@ -32,8 +32,19 @@
 
 button.danger{background:#9f3d35;color:#fff;border:1px solid #9f3d35}button.danger:hover{filter:brightness(.94)}
 
-/* v2.8.2 dashboard dropdown navigation */
-.admin-section-picker{display:flex;align-items:center;gap:12px;margin:18px 0 22px;padding:14px 16px;border:1px solid #eadbc8;border-radius:14px;background:#fffdf9}
-.admin-section-picker label{font-size:13px;font-weight:900;color:#806b4e;white-space:nowrap}
-.admin-section-picker select{width:min(100%,340px);border:1px solid #dfcfb8;border-radius:10px;background:#fffaf2;color:#56380c;padding:11px 13px;font:800 14px Nunito,Arial,sans-serif}
-@media(max-width:560px){.admin-section-picker{align-items:stretch;flex-direction:column;gap:7px}.admin-section-picker select{width:100%}}
+/* v2.9.1 Staff permission foundation */
+.staff-layout{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(280px,1.2fr);gap:16px;margin-top:16px}
+.staff-select{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:12px;border:1px solid #eadcc9;border-radius:12px;background:#fffaf3;color:#503d2c;text-align:left;margin:6px 0;cursor:pointer}
+.staff-select.active{border-color:#b98542;background:#fff1d9}
+.staff-select small,.permission-item small{display:block;color:#8b7966;font-size:.8rem;margin-top:3px}
+.permission-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.permission-item{display:flex;gap:9px;align-items:flex-start;padding:11px;border:1px solid #eadcc9;border-radius:11px;background:#fffaf3;cursor:pointer}
+.permission-item input{margin-top:4px;accent-color:#9b6b31}
+.permission-item code{display:block;color:#9b7957;font-size:.68rem;margin-top:4px}
+@media(max-width:760px){.staff-layout{grid-template-columns:1fr}.permission-list{grid-template-columns:1fr}}
+
+.staff-register{margin:14px 0;padding:16px;border:1px solid #eadcc9;border-radius:14px;background:#fffaf3}
+.staff-register-fields{display:grid;grid-template-columns:1fr 1.5fr auto;gap:10px;align-items:end}
+.staff-register-fields label{display:grid;gap:5px;font-size:.85rem}
+.staff-register-fields input{min-width:0;padding:10px;border:1px solid #ddcbb4;border-radius:9px;font:inherit}
+@media(max-width:760px){.staff-register-fields{grid-template-columns:1fr}}

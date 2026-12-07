@@ -4,7 +4,7 @@ async function api(path,{method="GET",body=null,headers={}}={}){const res=await 
 function showMessage(msg,kind=""){const el=$("#dashboardMessage");el.textContent=msg;el.className="message "+kind}
 async function signIn(email,password){const res=await fetch(cfg.supabaseUrl.replace(/\/$/,"")+"/auth/v1/token?grant_type=password",{method:"POST",headers:{"Content-Type":"application/json","apikey":cfg.supabaseAnonKey},body:JSON.stringify({email,password})});const data=await res.json();if(!res.ok)throw new Error(data.msg||data.message||"Email atau password tidak cocok.");accessToken=data.access_token;user=data.user;const rows=await api("/rest/v1/admin_users?select=display_name,role,active&user_id=eq."+encodeURIComponent(user.id));if(!rows?.length||!rows[0].active)throw new Error("Akun ini belum diberi akses Dashboard DalBbang. Hubungi pemilik.");adminProfile=rows[0];sessionStorage.setItem("dalbbang_admin_session",JSON.stringify({accessToken,user,adminProfile}));}
 function signOut(){accessToken=null;user=null;adminProfile=null;sessionStorage.removeItem("dalbbang_admin_session");try{localStorage.removeItem("dalbbang_moonbbies_session")}catch(e){}$("#dashboardView").hidden=true;$("#loginView").hidden=false}
-async function openDashboard(){ $("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await Promise.all([loadOrders(),loadProducts(),loadVouchers(),loadMembers(),loadRecap()]);}
+async function openDashboard(){ if($("#staffNavTab"))$("#staffNavTab").hidden=adminProfile?.role!=="owner"; $("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await Promise.all([loadOrders(),loadProducts(),loadVouchers(),loadMembers(),loadRecap()]);}
 function fmtDate(s){if(!s)return "—";return new Date(s).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})}
 function statusLabel(s){return ({pending_confirmation:"Menunggu konfirmasi",confirmed:"Dikonfirmasi",rejected:"Ditolak",completed:"Selesai",unpaid:"Belum dibayar",pending_verification:"Menunggu verifikasi",verified:"Terverifikasi"})[s]||s}
 async function loadOrders(){const list=$("#ordersList");list.innerHTML='<p class="muted">Memuat pesanan...</p>';try{let rows;const archiveFilter=showArchivedOrders?"&archived_at=not.is.null":"&archived_at=is.null";try{rows=await api("/rest/v1/orders?select=*&order=created_at.desc&limit=200"+archiveFilter);}catch(primaryError){if(/archived_at|column .* does not exist|schema cache/i.test(primaryError.message)){rows=await api("/rest/v1/orders?select=*&order=created_at.desc&limit=200");showMessage("Kolom arsip belum tersedia. Pesanan ditampilkan tanpa filter arsip; jalankan migration v2.3.3.","error");}else throw primaryError;}$("#pendingCount").textContent=rows.filter(x=>x.order_status==="pending_confirmation").length;$("#paymentCount").textContent=rows.filter(x=>["unpaid","pending_verification"].includes(x.payment_status)).length;$("#totalCount").textContent=rows.length;list.innerHTML=rows.length?rows.map(o=>{let items=[];try{items=Array.isArray(o.items)?o.items:JSON.parse(o.items)}catch{};const names=items.map(i=>(i.name||i.id)+" × "+i.quantity).join(" · ");return `<article class="order-card"><div class="order-top"><div><div class="order-code">${o.order_code}</div><small>${fmtDate(o.created_at)}</small></div><div><span class="pill ${o.order_status==="confirmed"?"green":o.order_status==="rejected"?"red":""}">${statusLabel(o.order_status)}</span></div></div><div class="order-meta"><b>${o.customer_name}</b> · ${o.customer_phone}<br>Tanggal pesanan: ${o.scheduled_date||"—"}<br>${o.fulfillment_type||"—"} ${o.shipping_carrier?"· "+o.shipping_carrier:""}<br>${o.customer_address||"Alamat tidak diperlukan (pickup)"}<br>Pembayaran: ${o.payment_method?.toUpperCase()||"QRIS"} · ${statusLabel(o.payment_status)}</div><div class="order-items">${names||"Detail produk tidak tersedia"}</div><div class="order-total">${money(o.total)}</div><div class="order-actions">${o.order_status==="pending_confirmation"?`<button class="confirm" data-confirm="${o.id}">Konfirmasi & kurangi stok</button><button data-reject="${o.id}">Tolak pesanan</button>`:""}${o.payment_method==="qris"&&o.payment_status!=="verified"?`<button class="verify" data-payment="${o.id}" data-value="verified">Tandai QRIS lunas</button>`:""}${o.payment_method==="cash"&&o.payment_status!=="verified"?`<button class="verify" data-payment="${o.id}" data-value="verified">Tandai cash diterima</button>`:""}${o.payment_status==="verified"?'<span class="pill green">Pembayaran beres</span>':""}${o.order_status==="confirmed"?`<button data-complete="${o.id}">Tandai selesai</button>`:""}${o.archived_at?`<button data-restore-order="${o.id}">Pulihkan dari arsip</button>${adminProfile?.role==="owner"?`<button class="danger" data-delete-permanent="${o.id}" data-code="${o.order_code}">Hapus Permanen</button>`:""}`:`<button data-archive-order="${o.id}">Arsipkan pesanan</button>`}</div></article>`}).join(""):'<p class="muted">Belum ada pesanan.</p>';}catch(e){list.innerHTML='<p class="message">'+e.message+'</p>';}}
@@ -101,8 +101,7 @@ $("#exportRecap").addEventListener("click",exportRecapCsv);
 
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;b.textContent="Memeriksa...";$("#loginMessage").textContent="";try{const d=new FormData(e.currentTarget);await signIn(d.get("email"),d.get("password"));await openDashboard()}catch(err){$("#loginMessage").textContent=err.message;signOut()}finally{b.disabled=false;b.textContent="Masuk ke dashboard"}});
 $("#logoutButton").addEventListener("click",signOut);$("#refreshOrders").addEventListener("click",loadOrders);$("#refreshProducts").addEventListener("click",loadProducts);$("#refreshVouchers").addEventListener("click",loadVouchers);$("#refreshMembers").addEventListener("click",loadMembers);$("#refreshCommunity").addEventListener("click",loadCommunityModeration);
-function showAdminTab(name){["orders","stock","vouchers","members","recap","community"].forEach(tab=>$("#"+tab+"Tab").hidden=tab!==name);if(name==="recap")loadRecap();if(name==="community")loadCommunityModeration();}
-$("#adminTabSelect").addEventListener("change",e=>showAdminTab(e.target.value));
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));["orders","stock","vouchers","members","recap","community"].forEach(name=>$("#"+name+"Tab").hidden=b.dataset.tab!==name);if(b.dataset.tab==="recap")loadRecap();if(b.dataset.tab==="community")loadCommunityModeration();if(b.dataset.tab==="staff"){loadStaffPermissions();loadAuditActivity();}}));
 $("#ordersList").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;try{b.disabled=true;if(b.dataset.confirm){const r=await api("/rest/v1/rpc/admin_confirm_order",{method:"POST",body:{p_order_id:Number(b.dataset.confirm)}});showMessage(r.message||"Pesanan dikonfirmasi.","success");await Promise.all([loadOrders(),loadProducts(),loadVouchers(),loadMembers()]);}else if(b.dataset.reject){await api("/rest/v1/orders?id=eq."+b.dataset.reject,{method:"PATCH",body:{order_status:"rejected"}});showMessage("Pesanan ditolak.");await loadOrders();}else if(b.dataset.payment){await api("/rest/v1/orders?id=eq."+b.dataset.payment,{method:"PATCH",body:{payment_status:b.dataset.value,payment_updated_at:new Date().toISOString()}});showMessage("Status pembayaran diperbarui.");await loadOrders();}else if(b.dataset.complete){await api("/rest/v1/orders?id=eq."+b.dataset.complete,{method:"PATCH",body:{order_status:"completed"}});showMessage("Pesanan ditandai selesai.");await loadOrders();}else if(b.dataset.archiveOrder){if(!confirm("Arsipkan pesanan ini? Data tidak dihapus permanen dan dapat dipulihkan."))return;await api("/rest/v1/orders?id=eq."+b.dataset.archiveOrder,{method:"PATCH",body:{archived_at:new Date().toISOString(),archived_by:user.id}});showMessage("Pesanan dipindahkan ke arsip.");await loadOrders();}else if(b.dataset.restoreOrder){await api("/rest/v1/orders?id=eq."+b.dataset.restoreOrder,{method:"PATCH",body:{archived_at:null,archived_by:null}});showMessage("Pesanan dipulihkan.");await loadOrders();}else if(b.dataset.deletePermanent){if(!showArchivedOrders)throw new Error("Buka tampilan arsip untuk menghapus pesanan.");if(adminProfile?.role!=="owner")throw new Error("Hanya Owner yang dapat menghapus pesanan permanen.");const code=b.dataset.code||("ID "+b.dataset.deletePermanent);if(!confirm("HAPUS PERMANEN "+code+"? Pesanan akan dihapus dari database dan tidak lagi masuk rekapan. Tindakan ini tidak dapat dibatalkan."))return;const result=await api("/rest/v1/rpc/owner_permanently_delete_archived_order",{method:"POST",body:{p_order_id:Number(b.dataset.deletePermanent)}});showMessage(result?.message||("Pesanan "+code+" berhasil dihapus permanen."),"success");await Promise.all([loadOrders(),loadRecap()]);}}catch(err){showMessage(err.message,"error");}finally{b.disabled=false;}});
 $("#productsList").addEventListener("click",async e=>{const b=e.target.closest("[data-save-product]");if(!b)return;const id=b.dataset.saveProduct;const stockInput=$(`[data-stock="${CSS.escape(id)}"]`);const activeInput=$(`[data-active="${CSS.escape(id)}"]`);const raw=stockInput.value.trim();if(raw!==""&&(!Number.isInteger(Number(raw))||Number(raw)<0)){showMessage("Stok harus angka bulat 0 atau lebih.","error");return;}b.disabled=true;try{await api("/rest/v1/products?id=eq."+encodeURIComponent(id),{method:"PATCH",body:{stock:raw===""?null:Number(raw),active:activeInput.value==="true",updated_at:new Date().toISOString()}});showMessage("Stok "+id+" berhasil diperbarui.","success");await loadProducts();}catch(err){showMessage(err.message,"error");}finally{b.disabled=false;}});
 try{
@@ -154,3 +153,91 @@ $("#communityModerationList").addEventListener("click",async e=>{
  try{const result=await api("/rest/v1/rpc/moderate_moonbbie_community_entry",{method:"POST",body:{p_entry_id:Number(id),p_decision:decision,p_note:null}});showMessage(result.message||"Moderasi berhasil.","success");await loadCommunityModeration();}
  catch(err){showMessage(err.message,"error");b.disabled=false}
 });
+
+
+// v2.9.1 Permission Foundation UI. Database RPC is authoritative.
+const permissionCatalog=[
+["dashboard.view","Dashboard","Melihat dashboard utama"],
+["orders.view","Orders","Melihat daftar pesanan"],
+["orders.update","Orders","Mengubah status dan detail operasional pesanan"],
+["orders.archive","Orders","Mengarsipkan dan memulihkan pesanan"],
+["payments.view","Payments","Melihat status pembayaran"],
+["payments.verify","Payments","Memverifikasi pembayaran"],
+["inventory.view","Inventory","Melihat stok produk"],
+["inventory.update","Inventory","Mengubah stok dan status produk"],
+["vouchers.view","Vouchers","Melihat voucher"],
+["vouchers.create","Vouchers","Membuat voucher"],
+["vouchers.update","Vouchers","Mengubah dan menonaktifkan voucher"],
+["members.view","MoonBbies","Melihat data MoonBbies"],
+["members.manage","MoonBbies","Mengelola data member"],
+["community.view","Community","Melihat kontribusi Community"],
+["community.moderate","Community","Menyetujui atau menolak kontribusi"],
+["reports.view","Reports","Melihat rekapan dan laporan"],
+["reports.export","Reports","Mengunduh laporan"]
+];
+let selectedStaffId=null;
+async function loadStaffPermissions(){
+ const list=$("#staffList"); if(!list)return;
+ list.innerHTML='<p class="muted">Memuat Staff...</p>';
+ try{
+  const rows=await api("/rest/v1/admin_users?select=user_id,display_name,role,active&order=display_name.asc");
+  const staff=rows.filter(x=>x.role==="staff");
+  list.innerHTML=staff.length?staff.map(x=>`<button class="staff-select ${selectedStaffId===x.user_id?"active":""}" data-staff-id="${x.user_id}"><b>${escAdmin(x.display_name)}</b><small>${x.active?"Aktif":"Nonaktif"} · Staff</small></button>`).join(""):'<p class="muted">Belum ada akun Staff. Buat akun Auth terlebih dahulu, lalu Owner dapat mendaftarkannya sebagai Staff.</p>';
+  if(selectedStaffId&&!staff.some(x=>x.user_id===selectedStaffId))selectedStaffId=null;
+  if(!selectedStaffId&&staff.length)selectedStaffId=staff[0].user_id;
+  if(selectedStaffId)await loadOneStaffPermissions();
+  else {$("#permissionList").innerHTML="";$("#saveStaffPermissions").disabled=true;}
+ }catch(e){list.innerHTML='<p class="message">'+escAdmin(e.message)+'</p>';}
+}
+function escAdmin(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function loadOneStaffPermissions(){
+ const [users,grants]=await Promise.all([
+  api("/rest/v1/admin_users?select=user_id,display_name,role,active&user_id=eq."+encodeURIComponent(selectedStaffId)),
+  api("/rest/v1/admin_user_permissions?select=permission_key&user_id=eq."+encodeURIComponent(selectedStaffId))
+ ]);
+ const person=users[0]; if(!person||person.role!=="staff")throw new Error("Staff tidak ditemukan.");
+ $("#permissionTitle").textContent="Permission: "+person.display_name;
+ $("#permissionHint").textContent=person.active?"Pilih izin yang boleh digunakan Staff ini.":"Akun Staff sedang nonaktif.";
+ const granted=new Set(grants.map(x=>x.permission_key));
+ $("#permissionList").innerHTML=permissionCatalog.map(([key,group,desc])=>`<label class="permission-item"><input type="checkbox" value="${key}" ${granted.has(key)?"checked":""}><span><b>${group}</b><small>${desc}</small><code>${key}</code></span></label>`).join("");
+ $("#saveStaffPermissions").disabled=!person.active;
+}
+$("#staffList")?.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-staff-id]");if(!b)return;
+ selectedStaffId=b.dataset.staffId;
+ document.querySelectorAll(".staff-select").forEach(x=>x.classList.toggle("active",x===b));
+ try{await loadOneStaffPermissions();}catch(err){showMessage(err.message,"error");}
+});
+$("#refreshStaff")?.addEventListener("click",loadStaffPermissions);
+$("#saveStaffPermissions")?.addEventListener("click",async()=>{
+ if(!selectedStaffId)return;
+ const permissions=[...$("#permissionList").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
+ const b=$("#saveStaffPermissions");b.disabled=true;
+ try{
+  const result=await api("/rest/v1/rpc/owner_set_admin_permissions",{method:"POST",body:{p_user_id:selectedStaffId,p_permissions:permissions}});
+  showMessage("Permission Staff berhasil disimpan ("+(result.permission_count??permissions.length)+" izin).","success");
+  await loadStaffPermissions();
+ }catch(e){showMessage(e.message,"error");}
+ finally{b.disabled=false;}
+});
+
+
+$("#registerStaff")?.addEventListener("click",async()=>{
+ const name=$("#newStaffName").value.trim(),id=$("#newStaffUserId").value.trim();
+ if(!name||!id){showMessage("Nama Staff dan User ID wajib diisi.","error");return;}
+ const b=$("#registerStaff");b.disabled=true;
+ try{
+  const result=await api("/rest/v1/rpc/owner_register_admin_user",{method:"POST",body:{p_user_id:id,p_display_name:name}});
+  showMessage(result.message||"Staff berhasil didaftarkan.","success");
+  $("#newStaffName").value="";$("#newStaffUserId").value="";
+  await loadStaffPermissions();
+ }catch(e){showMessage(e.message,"error");}
+ finally{b.disabled=false;}
+});
+async function loadAuditActivity(){
+ const el=$("#auditLogList");if(!el)return;
+ try{
+  const rows=await api("/rest/v1/admin_audit_logs?select=id,actor_user_id,action,table_name,record_id,created_at&order=created_at.desc&limit=50");
+  el.innerHTML=rows.length?rows.map(x=>`<article class="order-card"><b>${escAdmin(x.action)}</b><div class="order-meta">${escAdmin(x.table_name)} · ${escAdmin(x.record_id||"—")}<br>${new Date(x.created_at).toLocaleString("id-ID")}<br><small>${escAdmin(x.actor_user_id||"System")}</small></div></article>`).join(""):'<p class="muted">Belum ada aktivitas tercatat.</p>';
+ }catch(e){el.innerHTML='<p class="message">'+escAdmin(e.message)+'</p>';}
+}
