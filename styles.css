@@ -173,3 +173,21 @@
 .payment-whatsapp-note{margin-top:7px;padding:9px}
 @media(max-width:760px){.home-community-section{padding:38px 16px 44px}.home-community-grid{grid-template-columns:1fr 1fr}.home-community-card img{height:150px}}
 @media(max-width:480px){.home-community-grid{grid-template-columns:1fr}.home-community-card img{height:210px}.home-community-section .section-heading{align-items:start;flex-direction:column}}
+
+
+/* v2.8.2 — product pricing, payment layout and checkout visibility */
+.product-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:0 0 8px;min-width:0}
+.product-title-row h3{flex:1;min-width:0;margin:0;font:21px/1.15 'Jua',sans-serif;color:var(--product-accent)}
+.product-title-row .product-price{position:static;flex:0 0 auto;display:inline-flex;align-items:center;background:var(--product-accent);color:#fff;border-radius:24px;padding:6px 9px;font:13px 'Jua',sans-serif;box-shadow:none;white-space:nowrap}
+.product-info p{margin-top:0}
+.payment-choice{align-items:center!important;gap:12px!important}
+.payment-choice input{display:block!important;width:18px!important;min-width:18px!important;height:18px!important;flex:0 0 18px!important;margin:0!important;padding:0!important;accent-color:#65420e}
+.payment-choice span{display:block;flex:1;min-width:0}
+.payment-choice b{font-size:17px}
+.payment-choice small{display:block;line-height:1.35}
+.checkout-form>label[hidden],#scheduledTimeField[hidden]{display:none!important}
+.payment-box{padding:13px 14px}
+.payment-box h4{margin-bottom:9px}
+.payment-choice{padding:10px 12px!important;margin:6px 0!important}
+#qrisPaymentDetails[hidden],#cashPaymentDetails[hidden]{display:none!important}
+@media(max-width:520px){.product-title-row{gap:5px}.product-title-row h3{font-size:18px}.product-title-row .product-price{font-size:11px;padding:5px 7px}}

@@ -224,7 +224,7 @@ function renderProducts(){
   grid.innerHTML=filtered.length?filtered.map(p=>{
     const qty=cart[p.id]||0;
     const soldOut=p.stock===0;const atLimit=Number.isInteger(p.stock)&&qty>=p.stock;
-    return `<article class="product-card" style="--product-accent:${p.color}"><div class="product-image-wrap"><img class="product-image" src="./assets/products/${p.image}" alt="${p.name}" loading="lazy">${p.tag?`<span class="product-tag">${p.tag}</span>`:""}<span class="product-price">${money(p.price)}</span></div><div class="product-info"><h3>${p.name}</h3><p>${p.desc}</p>${p.stock!==null&&p.stock!==undefined?`<small class="stock-note ${soldOut?"sold-out":""}">${soldOut?"Sold out":"Sisa stok: "+p.stock}</small>`:""}${qty?`<div class="product-qty"><button data-product-qty="${p.id}" data-change="-1" aria-label="Kurangi ${p.name}">−</button><b>${qty}</b><button data-product-qty="${p.id}" data-change="1" aria-label="Tambah ${p.name}" ${atLimit?"disabled":""}>＋</button></div>`:`<button class="add-button" data-add="${p.id}" ${soldOut?"disabled":""}><span>＋</span> ${soldOut?"Sold out":"Add to cart"}</button>`}</div></article>`;
+    return `<article class="product-card" style="--product-accent:${p.color}"><div class="product-image-wrap"><img class="product-image" src="./assets/products/${p.image}" alt="${p.name}" loading="lazy">${p.tag?`<span class="product-tag">${p.tag}</span>`:""}</div><div class="product-info"><div class="product-title-row"><h3>${p.name}</h3><span class="product-price">${money(p.price)}</span></div><p>${p.desc}</p>${p.stock!==null&&p.stock!==undefined?`<small class="stock-note ${soldOut?"sold-out":""}">${soldOut?"Sold out":"Sisa stok: "+p.stock}</small>`:""}${qty?`<div class="product-qty"><button data-product-qty="${p.id}" data-change="-1" aria-label="Kurangi ${p.name}">−</button><b>${qty}</b><button data-product-qty="${p.id}" data-change="1" aria-label="Tambah ${p.name}" ${atLimit?"disabled":""}>＋</button></div>`:`<button class="add-button" data-add="${p.id}" ${soldOut?"disabled":""}><span>＋</span> ${soldOut?"Sold out":"Add to cart"}</button>`}</div></article>`;
   }).join(""):`<div class="no-results"><span>🍪</span><b>Cookies belum ketemu</b><p>Coba kata kunci atau filter harga lainnya.</p></div>`;
 }
 function cartCount(){return Object.values(cart).reduce((a,b)=>a+b,0)}
@@ -340,8 +340,8 @@ $("#checkoutForm").addEventListener("submit",async e=>{
       "Order ID: "+result.order_code,
       "Nama: "+data.get("customerName"),
       "WhatsApp: "+data.get("customerPhone"),
-      "Tanggal pengambilan: "+data.get("scheduledDate"),
-      "Jam pengambilan: "+data.get("scheduledTime"),
+      (type==="out_of_town"?"Tanggal pengiriman: ":"Tanggal "+(type==="pickup"?"pengambilan: ":"pengantaran: "))+data.get("scheduledDate"),
+      ...(type==="out_of_town"?[]:[(type==="pickup"?"Jam pengambilan: ":"Jam pengantaran: ")+data.get("scheduledTime")]),
       "Metode: "+fulfillmentLabel,
       "Pembayaran: "+(paymentMethod==="cash"?"Cash (bayar saat pickup/delivery lokal)":"QRIS (menunggu verifikasi)"),
       ...(address?["Alamat: "+address]:[]),
