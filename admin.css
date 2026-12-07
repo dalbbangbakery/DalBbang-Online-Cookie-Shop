@@ -52,3 +52,20 @@ button.danger{background:#9f3d35;color:#fff;border:1px solid #9f3d35}button.dang
 
 /* v2.9.2 Moon Points Management */
 .moon-member-search{display:grid;gap:6px;max-width:460px;margin:0 0 16px;font-size:12px;font-weight:900;color:#78592c}.moon-member-search input,.moon-points-form input{width:100%;padding:11px 12px;border:1px solid #e3d2be;border-radius:10px;background:#fffdf9;color:#56380c;font:700 13px Nunito}.moon-points-open{margin-top:10px}.moon-points-detail{margin-top:14px;padding:14px;border:1px solid #eadbc8;border-radius:13px;background:#fff9f0}.moon-points-form{display:grid;grid-template-columns:1fr 1.5fr auto;gap:10px;align-items:end}.moon-points-form label{display:grid;gap:6px;font-size:11px;font-weight:900;color:#78592c}.moon-points-form .primary{width:auto;margin:0;white-space:nowrap}.moon-points-history{margin-top:16px}.moon-points-history h4{margin:0 0 8px;font:18px Jua}.moon-points-history-row{display:grid;grid-template-columns:auto auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid #eee1d1;font-size:12px}.moon-points-history-row span{text-align:right;color:#8a7558}.moon-points-history-row small{grid-column:1/-1;color:#8a7558;line-height:1.5}@media(max-width:760px){.moon-points-form{grid-template-columns:1fr}.moon-points-form .primary{width:100%}.moon-points-history-row{grid-template-columns:1fr}.moon-points-history-row span{text-align:left}}
+
+/* v2.9.3 Command Center */
+.management-nav{display:flex;align-items:center;gap:12px;margin:18px 0 20px;padding:14px 16px;background:#fffdf9;border:1px solid #eee2d3;border-radius:16px}
+.management-nav label{font-weight:900;color:#704b20}.management-nav select{min-width:220px;max-width:100%;padding:11px 14px;border:1px solid #dfcdb4;border-radius:11px;background:#fff8ef;color:#56380c;font:800 14px Nunito}
+.command-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.cc-grid .recap-card{min-width:0}.cc-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;min-height:190px;padding-top:10px}
+.cc-bar-col{display:flex;flex-direction:column;align-items:center;justify-content:end;gap:8px;min-width:0;height:180px}
+.cc-bar-value{font-size:10px;color:#8a7258;white-space:nowrap;max-width:100%;overflow:hidden}
+.cc-bar-track{height:125px;width:100%;display:flex;align-items:end;background:#f7eee2;border-radius:9px;overflow:hidden}
+.cc-bar{width:100%;min-height:3px;background:linear-gradient(180deg,#d8b477,#9b6c32);border-radius:8px 8px 0 0}
+.cc-bar-col small{font-size:11px;color:#806b53}
+.cc-list-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f0e6da;font-size:13px}
+.cc-list-row:last-child{border-bottom:0}.cc-warning{color:#a36a12;font-weight:900}.cc-danger{color:#b33b32;font-weight:900}
+.cc-quick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;padding:16px;background:#fffdf9;border:1px solid #eee2d3;border-radius:16px}
+.cc-quick h3{width:100%;margin:0}.cc-quick button{border:1px solid #dfcdb4;background:#fff8ef;color:#704b20;padding:10px 14px;border-radius:10px;font-weight:800;cursor:pointer}
+@media(max-width:760px){.command-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-grid{grid-template-columns:1fr}.management-nav{align-items:stretch;flex-direction:column}.management-nav select{width:100%}}
