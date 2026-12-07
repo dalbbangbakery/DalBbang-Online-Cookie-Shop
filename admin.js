@@ -127,13 +127,65 @@ try{
 
 async function loadVouchers(){const list=$("#vouchersList");list.innerHTML='<p class="muted">Memuat voucher...</p>';try{let rows;try{rows=await api("/rest/v1/promos?select=*&deleted_at=is.null&order=created_at.desc&limit=100");}catch(primaryError){if(/deleted_at|column .* does not exist|schema cache/i.test(primaryError.message)){rows=await api("/rest/v1/promos?select=*&order=created_at.desc&limit=100");showMessage("Kolom arsip voucher belum tersedia. Voucher ditampilkan tanpa filter arsip; jalankan migration v2.3.3.","error");}else throw primaryError;}list.innerHTML=rows.length?rows.map(v=>`<article class="order-card"><div class="order-top"><div><b>${v.code}</b><div class="order-meta">${v.discount_type==="percent"?v.discount_value+"%":"Potongan "+money(v.discount_value)} · Kuota ${v.used_count}/${v.max_uses}<br>Minimum belanja ${money(v.min_subtotal)}<br>Berlaku: ${fmtDate(v.starts_at)} — ${v.expires_at?fmtDate(v.expires_at):"Tanpa tanggal akhir"}</div></div><span class="pill ${v.active?"green":"red"}">${v.active?"Aktif":"Nonaktif"}</span></div><div class="order-actions"><button data-toggle-voucher="${v.id}" data-active="${v.active}">${v.active?"Nonaktifkan":"Aktifkan"}</button>${!v.active?`<button data-delete-voucher="${v.id}" data-code="${v.code}">Hapus voucher</button>`:""}</div></article>`).join(""):'<p class="muted">Belum ada voucher.</p>';}catch(e){list.innerHTML='<p class="message">'+e.message+'</p>';}}
 
+let moonMemberRows=[];
+let moonPointsPermissions={view:false,adjust:false};
+async function checkMoonPointsPermissions(){
+  if(adminProfile?.role==="owner"){moonPointsPermissions={view:true,adjust:true};return;}
+  try{
+    const [view,adjust]=await Promise.all([
+      api("/rest/v1/rpc/has_dalbbang_permission",{method:"POST",body:{p_permission:"moon_points.view"}}),
+      api("/rest/v1/rpc/has_dalbbang_permission",{method:"POST",body:{p_permission:"moon_points.adjust"}})
+    ]);
+    moonPointsPermissions={view:view===true,adjust:adjust===true};
+  }catch{moonPointsPermissions={view:false,adjust:false};}
+}
+function renderMoonMembers(){
+  const list=$("#membersList");if(!list)return;
+  const q=String($("#moonMemberSearch")?.value||"").trim().toLowerCase();
+  const rows=moonMemberRows.filter(m=>!q||String(m.display_name||"").toLowerCase().includes(q)||String(m.user_id||"").toLowerCase().includes(q)||String(m.phone_number||"").toLowerCase().includes(q));
+  list.innerHTML=rows.length?rows.map(m=>`<article class="order-card moon-member-card"><div class="order-top"><div><b>${escAdmin(m.display_name)}</b><div class="order-meta">Terdaftar: ${fmtDate(m.created_at)}<br>Member ID: ${escAdmin(m.user_id)}${m.phone_number?"<br>WhatsApp: "+escAdmin(m.phone_number):""}</div></div><span class="pill green">${Number(m.points_balance||0).toLocaleString("id-ID")} MP</span></div>${moonPointsPermissions.adjust?`<button class="secondary moon-points-open" data-moon-points-open="${m.user_id}">Kelola Moon Points</button>`:""}${(moonPointsPermissions.view||moonPointsPermissions.adjust)?`<div class="moon-points-detail" id="moonPoints-${m.user_id}" hidden>${moonPointsPermissions.adjust?`<form class="moon-points-form" data-moon-points-form="${m.user_id}"><label>Perubahan poin (+ tambah / − kurangi)<input name="delta" type="number" step="1" required placeholder="Contoh: 50 atau -20"></label><label>Alasan perubahan (wajib)<input name="reason" maxlength="300" minlength="5" required placeholder="Contoh: Kompensasi pesanan #DB123"></label><button class="primary" type="submit">Simpan perubahan poin</button></form>`:""}${moonPointsPermissions.view?`<div class="moon-points-history" data-moon-points-history="${m.user_id}"><p class="muted">Buka riwayat untuk memuat transaksi.</p></div>`:""}</div>`:""}</article>`).join(""):'<p class="muted">Tidak ada MoonBbies yang cocok dengan pencarian.</p>';
+}
 async function loadMembers(){
   const list=$("#membersList");if(!list)return;list.innerHTML='<p class="muted">Memuat MoonBbies...</p>';
   try{
-    const rows=await api("/rest/v1/moonbbie_profiles?select=user_id,display_name,points_balance,created_at&order=created_at.desc&limit=200");
-    list.innerHTML=rows.length?rows.map(m=>`<article class="order-card"><div class="order-top"><div><b>${m.display_name}</b><div class="order-meta">Terdaftar: ${fmtDate(m.created_at)}<br>Member ID: ${m.user_id}</div></div><span class="pill green">${Number(m.points_balance||0).toLocaleString("id-ID")} MP</span></div></article>`).join(""):'<p class="muted">Belum ada MoonBbies terdaftar.</p>';
-  }catch(e){list.innerHTML='<p class="message">'+e.message+'</p>';}
+    await checkMoonPointsPermissions();
+    const rows=await api("/rest/v1/moonbbie_profiles?select=user_id,display_name,phone_number,points_balance,created_at&order=created_at.desc&limit=500");
+    moonMemberRows=rows;renderMoonMembers();
+    const note=$("#moonPointsPermissionNote");if(note)note.textContent=moonPointsPermissions.adjust?"Kamu dapat mengelola saldo member sesuai permission.":moonPointsPermissions.view?"Akses hanya melihat saldo dan riwayat. Minta Owner memberikan moon_points.adjust untuk mengubah poin.":"Akses pengelolaan Moon Points belum diberikan kepada akun ini.";
+  }catch(e){list.innerHTML='<p class="message">'+escAdmin(e.message)+'</p>';}
 }
+$("#moonMemberSearch")?.addEventListener("input",renderMoonMembers);
+$("#membersList")?.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-moon-points-open]");if(!b)return;
+  const id=b.dataset.moonPointsOpen,detail=$("#moonPoints-"+CSS.escape(id));if(!detail)return;
+  detail.hidden=!detail.hidden;
+  if(!detail.hidden&&moonPointsPermissions.view){
+    const history=detail.querySelector("[data-moon-points-history]");history.innerHTML='<p class="muted">Memuat riwayat...</p>';
+    try{
+      const [adjustments,earned]=await Promise.all([
+        api("/rest/v1/moonbbie_points_adjustments?select=id,points_delta,balance_before,balance_after,reason,actor_user_id,created_at&user_id=eq."+encodeURIComponent(id)+"&order=created_at.desc&limit=30"),
+        api("/rest/v1/moonbbie_points_ledger?select=id,points,order_code,amount_basis,created_at&user_id=eq."+encodeURIComponent(id)+"&order=created_at.desc&limit=30")
+      ]);
+      const timeline=[...adjustments.map(x=>({...x,kind:"manual",sortAt:x.created_at})),...earned.map(x=>({...x,kind:"earned",sortAt:x.created_at}))].sort((a,b)=>new Date(b.sortAt)-new Date(a.sortAt)).slice(0,50);
+      history.innerHTML='<h4>Riwayat transaksi Moon Points</h4>'+(timeline.length?timeline.map(x=>x.kind==="manual"?`<div class="moon-points-history-row"><b>${x.points_delta>0?"+":""}${x.points_delta} MP · Penyesuaian manual</b><span>${Number(x.balance_before).toLocaleString("id-ID")} → ${Number(x.balance_after).toLocaleString("id-ID")} MP</span><small>${escAdmin(x.reason)} · ${fmtDate(x.created_at)}</small></div>`:`<div class="moon-points-history-row"><b>+${Number(x.points).toLocaleString("id-ID")} MP · Pembayaran terverifikasi</b><span>${escAdmin(x.order_code||"Order")}</span><small>Dasar transaksi ${money(x.amount_basis)} · ${fmtDate(x.created_at)}</small></div>`).join(""):'<p class="muted">Belum ada transaksi poin.</p>');
+    }catch(err){history.innerHTML='<p class="message">'+escAdmin(err.message)+'</p>';}
+  }
+});
+$("#membersList")?.addEventListener("submit",async e=>{
+  const form=e.target.closest("[data-moon-points-form]");if(!form)return;e.preventDefault();
+  if(!moonPointsPermissions.adjust){showMessage("Kamu tidak memiliki izin moon_points.adjust.","error");return;}
+  const fd=new FormData(form),delta=Number(fd.get("delta")),reason=String(fd.get("reason")||"").trim();
+  if(!Number.isSafeInteger(delta)||delta===0){showMessage("Perubahan poin harus berupa bilangan bulat selain nol.","error");return;}
+  if(reason.length<5||reason.length>300){showMessage("Alasan wajib 5–300 karakter.","error");return;}
+  const button=form.querySelector('button[type="submit"]');button.disabled=true;
+  try{
+    const result=await api("/rest/v1/rpc/admin_adjust_moonbbie_points",{method:"POST",body:{p_user_id:form.dataset.moonPointsForm,p_delta:delta,p_reason:reason,p_request_id:crypto.randomUUID()}});
+    showMessage(`Moon Points berhasil diperbarui: ${Number(result.balance_before).toLocaleString("id-ID")} → ${Number(result.balance_after).toLocaleString("id-ID")} MP.`,"success");
+    await loadMembers();
+    const card=$("#moonPoints-"+CSS.escape(form.dataset.moonPointsForm));if(card){card.hidden=false;const history=card.querySelector("[data-moon-points-history]");if(history)history.innerHTML='<p class="muted">Buka kembali detail untuk memuat riwayat terbaru.</p>';}
+  }catch(err){showMessage(err.message,"error");}
+  finally{button.disabled=false;}
+});
 $("#voucherForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const value=Number(f.get("discount_value"));const max=Number(f.get("max_uses"));if(f.get("discount_type")==="percent"&&value>100){showMessage("Diskon persen maksimal 100%.","error");return;}const starts=f.get("starts_at")?new Date(f.get("starts_at")).toISOString():new Date().toISOString();const expires=f.get("expires_at")?new Date(f.get("expires_at")).toISOString():null;const body={code:String(f.get("code")).trim().toUpperCase(),discount_type:f.get("discount_type"),discount_value:value,max_uses:max,used_count:0,min_subtotal:Number(f.get("min_subtotal")||0),starts_at:starts,expires_at:expires,active:true};const b=e.submitter;b.disabled=true;try{await api("/rest/v1/promos",{method:"POST",body});showMessage("Voucher "+body.code+" berhasil dibuat.","success");e.currentTarget.reset();await loadVouchers();}catch(err){showMessage(err.message,"error");}finally{b.disabled=false;}});
 $("#vouchersList").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;b.disabled=true;try{if(b.dataset.toggleVoucher){await api("/rest/v1/promos?id=eq."+b.dataset.toggleVoucher,{method:"PATCH",body:{active:b.dataset.active!=="true"}});showMessage("Status voucher diperbarui.","success");}else if(b.dataset.deleteVoucher){if(!confirm("Sembunyikan voucher "+b.dataset.code+" dari dashboard? Catatan penggunaan historis tetap disimpan."))return;await api("/rest/v1/promos?id=eq."+b.dataset.deleteVoucher,{method:"PATCH",body:{active:false,deleted_at:new Date().toISOString(),deleted_by:user.id}});showMessage("Voucher diarsipkan. Riwayat pemakaiannya tetap aman.","success");}await loadVouchers();}catch(err){showMessage(err.message,"error");}finally{b.disabled=false;}});
 $("#showArchivedOrders").addEventListener("change",e=>{showArchivedOrders=e.target.checked;loadOrders()});
@@ -181,7 +233,9 @@ const permissionCatalog=[
 ["community.view","Community","Melihat kontribusi Community"],
 ["community.moderate","Community","Menyetujui atau menolak kontribusi"],
 ["reports.view","Reports","Melihat rekapan dan laporan"],
-["reports.export","Reports","Mengunduh laporan"]
+["reports.export","Reports","Mengunduh laporan"],
+["moon_points.view","Moon Points","Melihat saldo dan riwayat Moon Points"],
+["moon_points.adjust","Moon Points","Menambah atau mengurangi Moon Points"]
 ];
 let selectedStaffId=null;
 async function loadStaffPermissions(){
