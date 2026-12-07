@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#FEF4E8"><title>Admin DalBbang</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="admin.css?v=2.9.3-command-center"></head>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#FEF4E8"><title>Admin DalBbang</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="admin.css?v=2.9.4-intelligence"></head>
 <body><header class="admin-header"><a href="./index.html" class="brand"><img src="./assets/logo-dalbbang.webp" alt=""><span>DalBbang <small>ADMIN</small></span></a><a href="./index.html" class="back-link">← Website DalBbang</a></header>
 <main class="admin-wrap"><section id="loginView" class="login-card"><p class="eyebrow">MOONBBIES MANAGEMENT</p><h1>Admin DalBbang</h1><p>Masuk menggunakan akun staf yang sudah didaftarkan oleh pemilik.</p><form id="loginForm"><label>Email<input name="email" type="email" autocomplete="username" required placeholder="admin@dalbbang.com"></label><label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Password"></label><button class="primary" type="submit">Masuk ke dashboard</button><p id="loginMessage" class="message" role="status"></p></form></section>
 <section id="dashboardView" hidden><div class="welcome-row"><div><p class="eyebrow">DALBBANG BAKERY</p><h1>Dashboard</h1><p id="welcomeName">Selamat datang!</p></div><button id="logoutButton" class="secondary">Keluar</button></div>
@@ -16,12 +16,12 @@
 <article><span>Perlu diproses</span><strong id="ccPendingOrders">—</strong></article>
 </div>
 <div class="cc-grid">
-<article class="recap-card"><h3>Sales Overview · 7 hari</h3><p>Omzet dari pesanan dengan pembayaran terverifikasi.</p><div id="ccSalesChart" class="cc-bars"><p class="muted">Memuat data...</p></div></article>
+<article class="recap-card"><div class="cc-card-heading"><div><h3>Sales Overview</h3><p>Omzet dari pembayaran terverifikasi.</p></div><select id="ccSalesRange" aria-label="Periode penjualan"><option value="7">7 hari</option><option value="30">30 hari</option><option value="90">90 hari</option></select></div><div id="ccSalesChart" class="cc-bars"><p class="muted">Memuat data...</p></div></article>
 <article class="recap-card"><h3>Smart Inventory Alerts</h3><p>Produk aktif dengan stok rendah atau habis.</p><div id="ccInventoryAlerts"><p class="muted">Memuat stok...</p></div></article>
 <article class="recap-card"><h3>Best-selling Cookies</h3><p>Unit terjual pada pesanan terverifikasi yang dimuat.</p><div id="ccTopProducts"><p class="muted">Memuat produk...</p></div></article>
 <article class="recap-card"><h3>Needs Attention</h3><p>Aktivitas yang membutuhkan tindak lanjut.</p><div id="ccAttention"><p class="muted">Memuat aktivitas...</p></div></article>
 </div>
-<div class="cc-quick"><h3>Quick Actions</h3><button data-go-tab="orders">Kelola pesanan</button><button data-go-tab="stock">Perbarui stok</button><button data-go-tab="recap">Buka rekapan</button><button data-go-tab="community">Moderasi Community</button></div>
+<div class="cc-quick" id="ccQuickActions"><h3>Quick Actions</h3><button data-go-tab="orders">Kelola pesanan</button><button data-go-tab="stock">Perbarui stok</button><button data-go-tab="recap">Buka rekapan</button><button data-go-tab="community">Moderasi Community</button></div>
 </section>
 <section id="ordersTab" class="panel" hidden><div class="panel-heading"><div><h2>Pesanan masuk</h2><p>Pesanan arsip dapat disembunyikan dari daftar. Catatan transaksi tetap disimpan untuk rekapan keuangan.</p></div><div class="panel-tools"><label class="archive-toggle"><input type="checkbox" id="showArchivedOrders"> Tampilkan arsip</label><button id="refreshOrders" class="secondary">↻ Refresh</button></div></div><div id="ordersList" class="orders-list"><p class="muted">Memuat pesanan...</p></div></section>
 <section id="recapTab" class="panel" hidden>
@@ -52,4 +52,4 @@
  </div>
 </section>
 <p id="dashboardMessage" class="message" role="status"></p></section></main>
-<script src="config.js?v=2.9.1-hotfix2"></script><script src="admin.js?v=2.9.3-command-center"></script></body></html>
+<script src="config.js?v=2.9.1-hotfix2"></script><script src="admin.js?v=2.9.4-intelligence"></script></body></html>
