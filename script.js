@@ -77,7 +77,7 @@ async function memberAuthRequest(path,body){
   const res=await fetch(config.supabaseUrl.replace(/\/$/,"")+path,{method:"POST",headers:{"Content-Type":"application/json","apikey":config.supabaseAnonKey},body:JSON.stringify(body)});
   const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.msg||data.message||data.error_description||"Autentikasi belum berhasil.");return data;
 }
-function saveMemberSession(session){memberSession=session;try{localStorage.setItem(MEMBER_SESSION_KEY,JSON.stringify(session));}catch(e){}}
+function saveMemberSession(session){memberSession=session;try{localStorage.setItem(MEMBER_SESSION_KEY,JSON.stringify(session));}catch(e){}if(typeof renderCart==="function")renderCart();}
 async function refreshMemberSession(){
   if(!memberSession?.refresh_token)return false;
   const refreshed=await memberAuthRequest("/auth/v1/token?grant_type=refresh_token",{refresh_token:memberSession.refresh_token});
@@ -235,7 +235,7 @@ function renderCart(){
   const entries=products.filter(p=>cart[p.id]);
   $("#cartCount").textContent=cartCount();$("#floatingCartCount").textContent=cartCount();$("#floatingCart").hidden=entries.length===0;$("#cartEmpty").hidden=entries.length>0;
   cartItemsEl.innerHTML=entries.map(p=>`<div class="cart-item"><img src="./assets/products/${p.image}" alt=""><div class="cart-item-info"><b>${p.name}</b><small>${money(p.price)} / pcs</small><div class="qty-control"><button data-qty="${p.id}" data-change="-1" aria-label="Kurangi ${p.name}">−</button><span>${cart[p.id]}</span><button data-qty="${p.id}" data-change="1" aria-label="Tambah ${p.name}">＋</button></div></div><strong>${money(p.price*cart[p.id])}</strong></div>`).join("");
-  const sub=subtotalNow(),disc=discountNow();$("#cartSubtotal").textContent=money(sub);$("#goCheckout").disabled=!entries.length;$("#checkoutSubtotal").textContent=money(sub);$("#discountAmount").textContent="−"+money(disc);$("#discountRow").hidden=!disc;$("#checkoutTotal").textContent=money(sub-disc);
+  const sub=subtotalNow(),disc=discountNow(),total=Math.max(0,sub-disc);$("#cartSubtotal").textContent=money(sub);$("#goCheckout").disabled=!entries.length;$("#checkoutSubtotal").textContent=money(sub);$("#discountAmount").textContent="−"+money(disc);$("#discountRow").hidden=!disc;$("#checkoutTotal").textContent=money(total);const potential=Math.floor(total/1000);const pointsNote=$("#moonPointsPotential");if(pointsNote)pointsNote.textContent=potential>0?`🌙 Potensi +${potential.toLocaleString("id-ID")} Moon Points. ${memberSession?"Poin akan masuk setelah pembayaran diverifikasi.":"Login MoonBbies untuk mengumpulkan poin setelah pembayaran diverifikasi."} Poin dihitung dari total setelah diskon.`:"🌙 Login MoonBbies untuk mulai mengumpulkan Moon Points dari pesananmu.";
 }
 function openCart(){body.classList.add("cart-open");$("#cartPanel").setAttribute("aria-hidden","false")}
 function closeCart(){body.classList.remove("cart-open");$("#cartPanel").setAttribute("aria-hidden","true")}
@@ -255,7 +255,7 @@ $("#checkoutForm").addEventListener("input",saveCheckoutState);
 $("#checkoutForm").addEventListener("change",saveCheckoutState);
 function updatePaymentMethod(){const method=document.querySelector('input[name="paymentMethod"]:checked')?.value||"qris";const isQris=method==="qris";$("#qrisPaymentDetails").hidden=!isQris;$("#cashPaymentDetails").hidden=isQris;const allowedCash=$("#fulfillmentType").value!=="out_of_town";$("#cashChoice").hidden=!allowedCash;if(!allowedCash&&method==="cash"){document.querySelector('input[name="paymentMethod"][value="qris"]').checked=true;$("#qrisPaymentDetails").hidden=false;$("#cashPaymentDetails").hidden=true;}const qris=document.querySelector('input[name="paymentMethod"]:checked')?.value==="qris";if(submittedOrder){$("#submitOrder").disabled=true;$("#submitOrder").textContent="Pesanan sudah tercatat";}else{$("#submitOrder").disabled=qris&&!qrisImage.naturalWidth;$("#submitOrder").textContent=qris?"Lanjut ke WhatsApp untuk konfirmasi ↗":"Buat pesanan cash ↗";}saveCheckoutState()}
 document.querySelectorAll('input[name="paymentMethod"]').forEach(el=>el.addEventListener("change",updatePaymentMethod));
-function updateFulfillmentFields(){const type=$("#fulfillmentType").value;const isPickup=type==="pickup";$("#addressField").hidden=isPickup;$("#customerAddress").required=!isPickup;$("#pickupInfo").hidden=!isPickup;$("#shippingField").hidden=type!=="out_of_town";$("#shippingCarrier").required=type==="out_of_town";updateShippingLink();updatePaymentMethod()}
+function updateFulfillmentFields(){const type=$("#fulfillmentType").value;const isPickup=type==="pickup",isOut=type==="out_of_town",timeField=$("#scheduledTimeField");$("#addressField").hidden=isPickup;$("#customerAddress").required=!isPickup;$("#pickupInfo").hidden=!isPickup;$("#shippingField").hidden=!isOut;$("#shippingCarrier").required=isOut;if(timeField)timeField.hidden=isOut;scheduledTimeInput.required=!isOut;scheduledTimeInput.disabled=isOut;if(isOut){scheduledTimeInput.value="";scheduledTimeInput.setCustomValidity("");}else{const label=timeField?.firstChild;if(label&&label.nodeType===Node.TEXT_NODE)label.textContent=type==="local_delivery"?"Jam Pengantaran":"Jam Pengambilan";updatePickupTimeLimit();}updateShippingLink();updatePaymentMethod();saveCheckoutState()}
 function updateShippingLink(){const carrier=$("#shippingCarrier").value;const link=$("#shippingLink");link.href=carrier==="shopee"?"https://id.shp.ee/n3VP13Ef":"https://jet.co.id/rates";link.textContent=carrier==="shopee"?"Buka checkout ongkir Shopee ↗":"Cek tarif J&T ↗"}
 $("#fulfillmentType").addEventListener("change",updateFulfillmentFields);$("#shippingCarrier").addEventListener("change",updateShippingLink);
 const localDateString=(d)=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -271,7 +271,7 @@ function minimumPickupTime(dateValue){
   return String(min.getHours()).padStart(2,"0")+":"+String(min.getMinutes()).padStart(2,"0");
 }
 function updatePickupTimeLimit(){
-  if(!scheduledTimeInput)return;
+  if(!scheduledTimeInput||$("#fulfillmentType").value==="out_of_town")return;
   const date=$("#scheduledDate").value||todayLocal;
   scheduledTimeInput.min=minimumPickupTime(date);
   if(date===todayLocal && scheduledTimeInput.value && scheduledTimeInput.value<scheduledTimeInput.min){
@@ -329,7 +329,7 @@ $("#checkoutForm").addEventListener("submit",async e=>{
       p_shipping_carrier:carrier,
       p_payment_proof_path:null,
       p_payment_method:document.querySelector('input[name="paymentMethod"]:checked')?.value||"qris",
-      p_scheduled_time:data.get("scheduledTime")
+      p_scheduled_time:type==="out_of_town"?null:(data.get("scheduledTime")||null)
     });
     if(!result.success)throw new Error(result.message||"Pesanan belum berhasil dicatat.");
     const fulfillmentLabel=type==="pickup"?"Self pickup":type==="out_of_town"?"Pengiriman luar kota ("+(carrier==="jnt"?"J&T":"Shopee")+")":"Delivery lokal (gratis ongkir)";
@@ -367,10 +367,40 @@ $("#checkoutForm").addEventListener("submit",async e=>{
     submit.textContent="Coba lagi";
   }
 });
+
+async function loadHomepageCommunityWall(){
+  const host=$("#homeCommunityWall"); if(!host)return;
+  const base=(config.supabaseUrl||"").replace(/\/$/,""),anon=config.supabaseAnonKey;
+  if(!base||!anon){host.innerHTML='<p class="home-community-empty">Community Wall akan segera hadir.</p>';return;}
+  const h={"apikey":anon,"Authorization":"Bearer "+anon,"Content-Type":"application/json"};
+  const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  try{
+    const res=await fetch(base+"/rest/v1/moonbbie_community_entries?select=id,entry_type,display_name,instagram_username,rating,message,image_path,created_at&status=eq.approved&order=created_at.desc&limit=9",{headers:h});
+    if(!res.ok)throw new Error("Community Wall belum dapat dimuat.");
+    const rows=await res.json();
+    const cards=[];
+    for(const x of rows){
+      let image="";
+      if(x.entry_type==="gallery"&&x.image_path){
+        try{
+          const sr=await fetch(base+"/storage/v1/object/sign/moonbbie-community/"+x.image_path,{method:"POST",headers:h,body:JSON.stringify({expiresIn:3600})});
+          if(sr.ok){
+            const signed=await sr.json(),u=signed.signedURL||signed.signedUrl||"";
+            image=u?( /^https?:\/\//i.test(u)?u:base+(u.startsWith("/storage/v1/")?u:"/storage/v1"+(u.startsWith("/")?u:"/"+u)) ):"";
+          }
+        }catch(err){console.warn("Community image URL unavailable",err);}
+      }
+      const kind=x.entry_type==="testimonial"?"TESTIMONI":"MOONBBIE GALLERY";
+      cards.push(`<article class="home-community-card">${image?`<img src="${escHtml(image)}" alt="Foto cookies dari ${escHtml(x.display_name)}" loading="lazy">`:""}<span class="home-community-kind">${kind}</span><div class="home-community-name">${escHtml(x.display_name||"MoonBbie")}${x.instagram_username?` <small>@${escHtml(String(x.instagram_username).replace(/^@/,""))}</small>`:""}</div>${x.rating?`<div class="home-community-stars">${"★".repeat(Math.max(0,Math.min(5,Number(x.rating)||0)))}</div>`:""}<p>${escHtml(x.message||"A sweet DalBbang moment ♡")}</p><time>${new Date(x.created_at).toLocaleDateString("id-ID")}</time></article>`);
+    }
+    host.innerHTML=cards.length?cards.join(""):'<p class="home-community-empty">Belum ada cerita yang dipublikasikan. Jadilah MoonBbie pertama yang berbagi momen manis!</p>';
+  }catch(err){console.warn("Homepage Community Wall:",err);host.innerHTML='<p class="home-community-empty">Community Wall belum dapat dimuat saat ini.</p>';}
+}
+
 $("#newOrderButton")?.addEventListener("click",startFreshOrder);
 $("#menuToggle").addEventListener("click",()=>{const opened=$("#nav").classList.toggle("nav-open");$("#menuToggle").setAttribute("aria-expanded",String(opened))});$("#nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("#nav").classList.remove("nav-open");$("#menuToggle").setAttribute("aria-expanded","false")}));document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});$("#year").textContent=new Date().getFullYear();async function loadInventory(){try{products.forEach(p=>p.active=false);const rows=await rpc("public_product_inventory",{});(rows||[]).forEach(row=>{const p=products.find(x=>x.id===row.id);if(p){p.stock=row.stock===null?null:Number(row.stock);p.active=row.active!==false;}});inventoryReady=true;renderProducts()}catch(e){products.forEach(p=>p.active=true);console.warn("Inventory not loaded; storefront will use catalog defaults.",e);renderProducts()}}
 updatePickupTimeLimit();
 restoreMemberSession();
 handleMemberEmailReturn();
 restoreOAuthSession();
-if(!supabaseReady())setPromoFeedback("Promo code akan aktif setelah database Supabase disambungkan.");renderProducts();renderCart();updateFulfillmentFields();loadInventory();
+if(!supabaseReady())setPromoFeedback("Promo code akan aktif setelah database Supabase disambungkan.");renderProducts();renderCart();updateFulfillmentFields();loadInventory();loadHomepageCommunityWall();

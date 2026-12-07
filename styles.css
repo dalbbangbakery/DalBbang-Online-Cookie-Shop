@@ -148,3 +148,28 @@
 /* v2.7.1 header logo lockup */
 .site-header{min-height:88px;height:auto}.brand{display:flex;align-items:center;justify-content:flex-start;flex:0 0 84px;width:84px;height:82px;gap:0}.brand img{display:block;width:78px;height:82px;object-fit:contain;object-position:center}.nav{margin-left:auto}
 @media(max-width:700px){.site-header{min-height:76px}.brand{width:66px;flex-basis:66px;height:72px}.brand img{width:64px;height:70px}}
+
+
+/* v2.8.1 — homepage Community Wall */
+.home-community-section{padding:54px clamp(18px,5vw,76px) 62px;background:#fffaf2}
+.home-community-section .section-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:22px}
+.home-community-section .section-heading h2{font:clamp(28px,4vw,42px) 'Jua',sans-serif;color:var(--brown);margin:0}
+.home-community-section .section-heading h2 em{color:#b98755;font-style:normal}
+.community-more-link{color:var(--brown);font-size:12px;font-weight:900;text-decoration:none;border:1px solid #dfcfb8;border-radius:30px;padding:10px 15px;white-space:nowrap}
+.home-community-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.home-community-card{min-width:0;border:1px solid #e8dccb;border-radius:17px;background:#fffdf8;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.home-community-card img{display:block;width:100%;height:190px;object-fit:cover;border-radius:12px;background:#f5ead9}
+.home-community-card .home-community-kind{font-size:9px;letter-spacing:1.2px;font-weight:900;color:#9a7845}
+.home-community-card .home-community-name{font-weight:900;color:var(--brown);font-size:14px}
+.home-community-card .home-community-stars{color:#c18b2d;letter-spacing:2px;font-size:14px}
+.home-community-card p{font-size:12px;line-height:1.65;color:#75634e;margin:0;overflow-wrap:anywhere}
+.home-community-card time{font-size:10px;color:#a18b6c;margin-top:auto;padding-top:4px}
+.home-community-empty{grid-column:1/-1;color:#9a8568;font-size:13px;padding:16px}
+.moon-points-potential{margin:9px 0 0;padding:10px 12px;border:1px dashed #d9c29f;border-radius:11px;background:#fffaf0;color:#80602a;font-size:11px;line-height:1.5}
+.payment-box{margin:11px 0 10px;padding:12px}
+.payment-box>p:not(.eyebrow){margin-bottom:8px}
+.payment-choice{margin:6px 0;padding:9px 10px}
+.qris-image{width:min(100%,270px);max-height:270px;margin-bottom:8px}
+.payment-whatsapp-note{margin-top:7px;padding:9px}
+@media(max-width:760px){.home-community-section{padding:38px 16px 44px}.home-community-grid{grid-template-columns:1fr 1fr}.home-community-card img{height:150px}}
+@media(max-width:480px){.home-community-grid{grid-template-columns:1fr}.home-community-card img{height:210px}.home-community-section .section-heading{align-items:start;flex-direction:column}}
