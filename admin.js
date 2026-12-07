@@ -4,6 +4,33 @@ async function api(path,{method="GET",body=null,headers={}}={}){const res=await 
 function showMessage(msg,kind=""){const el=$("#dashboardMessage");el.textContent=msg;el.className="message "+kind}
 async function signIn(email,password){const res=await fetch(cfg.supabaseUrl.replace(/\/$/,"")+"/auth/v1/token?grant_type=password",{method:"POST",headers:{"Content-Type":"application/json","apikey":cfg.supabaseAnonKey},body:JSON.stringify({email,password})});const data=await res.json();if(!res.ok)throw new Error(data.msg||data.message||"Email atau password tidak cocok.");accessToken=data.access_token;user=data.user;const rows=await api("/rest/v1/admin_users?select=display_name,role,active&user_id=eq."+encodeURIComponent(user.id));if(!rows?.length||!rows[0].active)throw new Error("Akun ini belum diberi akses Dashboard DalBbang. Hubungi pemilik.");adminProfile=rows[0];sessionStorage.setItem("dalbbang_admin_session",JSON.stringify({accessToken,user,adminProfile}));}
 function signOut(){accessToken=null;user=null;adminProfile=null;sessionStorage.removeItem("dalbbang_admin_session");try{localStorage.removeItem("dalbbang_moonbbies_session")}catch(e){}$("#dashboardView").hidden=true;$("#loginView").hidden=false}
+
+async function loadCommandCenter(){
+ const sales=$("#ccSalesChart"),alerts=$("#ccInventoryAlerts"),tops=$("#ccTopProducts"),attention=$("#ccAttention");
+ try{
+  const [orders,products]=await Promise.all([
+   api("/rest/v1/orders?select=id,order_code,created_at,order_status,payment_status,total,items&order=created_at.desc&limit=500"),
+   api("/rest/v1/products?select=id,name,unit_price,stock,active&order=name.asc")
+  ]);
+  const verified=orders.filter(o=>o.payment_status==="verified");
+  $("#ccOrders").textContent=orders.length.toLocaleString("id-ID");
+  $("#ccRevenue").textContent=rupiah(verified.reduce((s,o)=>s+Number(o.total||0),0));
+  $("#ccPendingPayments").textContent=orders.filter(o=>["unpaid","pending_verification"].includes(o.payment_status)).length.toLocaleString("id-ID");
+  $("#ccPendingOrders").textContent=orders.filter(o=>o.order_status==="pending_confirmation").length.toLocaleString("id-ID");
+  const keys=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(6-i));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`});
+  const daily=keys.map(key=>({key,total:verified.filter(o=>{const d=new Date(o.created_at);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`===key}).reduce((s,o)=>s+Number(o.total||0),0)}));
+  const max=Math.max(1,...daily.map(x=>x.total));
+  sales.innerHTML=`<div class="cc-chart">${daily.map(x=>`<div class="cc-bar-col"><div class="cc-bar-value">${x.total?rupiah(x.total):"—"}</div><div class="cc-bar-track"><div class="cc-bar" style="height:${Math.max(3,x.total/max*100)}%"></div></div><small>${new Date(x.key+"T12:00:00").toLocaleDateString("id-ID",{weekday:"short"})}</small></div>`).join("")}</div>`;
+  const low=products.filter(p=>p.active&&p.stock!==null&&Number(p.stock)<=5);
+  alerts.innerHTML=low.length?low.map(p=>`<div class="cc-list-row"><b>${recapEsc(p.name)}</b><span class="${Number(p.stock)===0?"cc-danger":"cc-warning"}">${Number(p.stock)===0?"Habis":`Sisa ${Number(p.stock)}`}</span></div>`).join(""):'<p class="muted">Tidak ada stok rendah. Mantap!</p>';
+  const counts={};
+  verified.forEach(o=>recapItems(o).forEach(i=>{const n=String(i.name||i.id||"Produk");counts[n]=(counts[n]||0)+Number(i.quantity||0)}));
+  const best=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  tops.innerHTML=best.length?best.map(([n,q],i)=>`<div class="cc-list-row"><b>${i+1}. ${recapEsc(n)}</b><strong>${q} unit</strong></div>`).join(""):'<p class="muted">Belum ada penjualan terverifikasi.</p>';
+  attention.innerHTML=`<div class="cc-list-row"><b>Menunggu konfirmasi pesanan</b><strong>${orders.filter(o=>o.order_status==="pending_confirmation").length}</strong></div><div class="cc-list-row"><b>Menunggu pembayaran</b><strong>${orders.filter(o=>["unpaid","pending_verification"].includes(o.payment_status)).length}</strong></div><div class="cc-list-row"><b>Stok rendah / habis</b><strong>${low.length}</strong></div>`;
+ }catch(e){[sales,alerts,tops,attention].forEach(el=>el.innerHTML=`<p class="message">${recapEsc(e.message)}</p>`);showMessage("Command Center gagal dimuat: "+e.message,"error");}
+}
+
 async function openDashboard(){if($("#staffNavOption"))$("#staffNavOption").hidden=adminProfile?.role!=="owner";$("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await Promise.all([loadOrders(),loadProducts(),loadVouchers(),loadMembers()]);$("#managementSelect").value="overview";await loadCommandCenter();}
 function fmtDate(s){if(!s)return "—";return new Date(s).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})}
 function statusLabel(s){return ({pending_confirmation:"Menunggu konfirmasi",confirmed:"Dikonfirmasi",rejected:"Ditolak",completed:"Selesai",unpaid:"Belum dibayar",pending_verification:"Menunggu verifikasi",verified:"Terverifikasi"})[s]||s}
