@@ -119,7 +119,7 @@ async function toggleWishlist(productId){
    wishlistIds.delete(id);
   }else{
    const p=products.find(x=>String(x.id)===id);if(!p)throw new Error("Produk tidak ditemukan.");
-   const r=await memberApi("/rest/v1/moonbbie_wishlist",{method:"POST",headers:{"Prefer":"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({user_id:memberSession.user.id,product_id:id,product_name:p.name})});
+   const r=await memberApi("/rest/v1/moonbbie_wishlist",{method:"POST",headers:{"Prefer":"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({user_id:memberSession.user.id,product_id:id})});
    if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.message||"Tidak dapat menyimpan ke Wishlist.");}
    wishlistIds.add(id);
   }
