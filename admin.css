@@ -125,3 +125,5 @@ button.danger{background:#9f3d35;color:#fff;border:1px solid #9f3d35}button.dang
 .mail-campaign-form input,.mail-campaign-form select,.mail-campaign-form textarea{width:100%;padding:11px 12px;border:1px solid #dfd1c0;border-radius:10px;background:#fff;color:#473528;font:inherit}
 .mail-campaign-form select[multiple]{min-height:150px}
 .mail-campaign-form small{font-weight:400;color:#8a7b6d}
+
+/* v3.2.3 Hotfix 2 admin cards */

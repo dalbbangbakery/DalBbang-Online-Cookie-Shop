@@ -153,7 +153,7 @@ async function loadMemberAccount(){
   $("#memberLedger").innerHTML=ledgerRes.ok&&ledger.length?ledger.map(x=>`<div class="member-ledger-row"><span><b>+${Number(x.points).toLocaleString("id-ID")} MP</b><small>${x.order_code||"Pesanan"} · ${new Date(x.created_at).toLocaleDateString("id-ID")}</small></span><strong>${money(x.amount_basis)}</strong></div>`).join(""):'<p>Belum ada Moon Points. Selesaikan pembelian pertamamu untuk mulai mengumpulkan poin!</p>';
   $("#memberAuthView").hidden=true;$("#memberPhoneView").hidden=true;$("#memberRecoveryView").hidden=true;$("#memberResetView").hidden=true;$("#memberAccountView").hidden=false;$("#memberButtonLabel").textContent=profile.display_name||"My MoonBbies";
   const pf=$("#memberProfileForm");if(pf){pf.elements.displayName.value=profile.display_name||"";pf.elements.phoneNumber.value=profile.phone_number||"";pf.elements.email.value=memberSession.user?.email||"";pf.dataset.avatarUrl=profile.avatar_url||"";pf.dataset.avatarChoice=profile.avatar_choice||"";const preview=$("#memberAvatarPreview");if(preview){preview.innerHTML=profile.avatar_url?`<img src="${escAdmin(profile.avatar_url)}" alt="Foto profil">`:escAdmin(profile.avatar_choice||"🌙");}}
-  await Promise.all([loadMemberOrders(),loadMemberAddresses(),loadMemberWishlist()]);
+  await Promise.all([loadMemberOrders(),loadMemberAddresses(),loadMemberWishlist(),loadMemberReviews(),loadMoonShopMember()]);
 }
 
 document.addEventListener("click",e=>{
@@ -176,6 +176,76 @@ function showMemberAccountTab(name){
  document.querySelectorAll("[data-account-tab]").forEach(b=>b.classList.toggle("active",b.dataset.accountTab===name));
  document.querySelectorAll("[data-account-panel]").forEach(p=>p.hidden=p.dataset.accountPanel!==name);
 }
+
+
+let approvedReviewSummaryCache=null,approvedReviewSummaryPromise=null;
+async function loadApprovedProductReviewSummaries(){
+ const paint=()=>document.querySelectorAll("[data-product-review-summary]").forEach(el=>{const a=approvedReviewSummaryCache?.[String(el.dataset.productReviewSummary)];el.innerHTML=a?`<small class="product-review-summary-text">★ ${(a.sum/a.count).toFixed(1)} · ${a.count} review</small>`:"";});
+ if(approvedReviewSummaryCache){paint();return;}
+ if(approvedReviewSummaryPromise){await approvedReviewSummaryPromise;paint();return;}
+ approvedReviewSummaryPromise=(async()=>{
+  const r=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/rest/v1/moonbbie_product_reviews?select=product_id,rating&status=eq.approved&limit=1000",{headers:{"apikey":config.supabaseAnonKey}});
+  if(!r.ok)return;const rows=await r.json(),agg={};
+  rows.forEach(x=>{const k=String(x.product_id);agg[k]??={sum:0,count:0};agg[k].sum+=Number(x.rating);agg[k].count++});
+  approvedReviewSummaryCache=agg;
+ })();
+ try{await approvedReviewSummaryPromise;paint()}catch{}finally{approvedReviewSummaryPromise=null;}
+}
+
+async function loadMemberReviews(){
+ const el=$("#memberReviewList");if(!el||!memberSession?.user?.id)return;
+ el.innerHTML='<p class="member-intro">Memuat pesanan...</p>';
+ try{
+  const r=await memberApi("/rest/v1/orders?select=id,order_code,order_status,payment_status,items,created_at&member_user_id=eq."+encodeURIComponent(memberSession.user.id)+"&order=created_at.desc&limit=100");
+  const orders=await r.json();if(!r.ok)throw new Error(orders.message||"Pesanan belum dapat dimuat.");
+  const existingR=await memberApi("/rest/v1/moonbbie_product_reviews?select=id,order_id,product_id,rating,review_text,status&user_id=eq."+encodeURIComponent(memberSession.user.id));
+  const existing=await existingR.json();if(!existingR.ok)throw new Error(existing.message||"Review belum dapat dimuat.");
+  const byKey=new Map(existing.map(x=>[String(x.order_id)+":"+String(x.product_id),x]));
+  const eligible=orders.filter(o=>o.payment_status==="verified"&&o.order_status==="completed");
+  el.innerHTML=eligible.length?eligible.map(o=>{
+   const items=Array.isArray(o.items)?o.items:[];
+   return `<article class="review-order"><b>${escAdmin(o.order_code||"Pesanan")}</b><small>${new Date(o.created_at).toLocaleDateString("id-ID")}</small>${items.map(it=>{
+    const pid=String(it.product_id??it.id??it.productId??"");if(!pid)return "";
+    const old=byKey.get(String(o.id)+":"+pid);
+    return `<div class="review-product"><div><b>${escAdmin(products.find(p=>String(p.id)===pid)?.name||it.name||it.product_name||"Cookie")}</b>${old?`<span class="review-status">${escAdmin(old.status)} · ${"★".repeat(Number(old.rating||0))}</span>`:`<form class="product-review-form" data-review-order="${o.id}" data-review-product="${escAdmin(pid)}" data-review-name="${escAdmin(products.find(p=>String(p.id)===pid)?.name||it.name||it.product_name||"Cookie")}"><label>Rating<select name="rating" required><option value="">Pilih rating</option><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label><label>Ceritakan pengalamanmu<textarea name="reviewText" rows="3" maxlength="1000" required placeholder="Bagaimana cookies-nya?"></textarea></label><label>Foto (opsional)<input type="file" name="reviewPhoto" accept="image/png,image/jpeg,image/webp"></label><button class="checkout-button" type="submit">Kirim Review</button><p class="member-message"></p></form>`}</div></div>`;
+   }).join("")}</article>`;
+  }).join(""):'<p class="member-intro">Review tersedia setelah pesanan berstatus selesai dan pembayaran terverifikasi.</p>';
+ }catch(e){el.innerHTML=`<p class="member-message">${escAdmin(e.message)}</p>`;}
+}
+async function loadMoonShopMember(){
+ const history=$("#moonShopMemberHistory");if(!history||!memberSession?.user?.id)return;
+ try{
+  const r=await memberApi("/rest/v1/moonbbie_point_redemptions?select=id,reward_name,points_spent,status,created_at&user_id=eq."+encodeURIComponent(memberSession.user.id)+"&order=created_at.desc&limit=20");
+  const rows=await r.json();if(!r.ok)throw new Error(rows.message||"Riwayat redemption belum dapat dimuat.");
+  history.innerHTML="<h4>Redemption History</h4>"+(rows.length?rows.map(x=>`<div class="member-ledger-row"><span><b>${escAdmin(x.reward_name)}</b><small>${new Date(x.created_at).toLocaleString("id-ID")} · ${escAdmin(x.status)}</small></span><strong>−${Number(x.points_spent)} MP</strong></div>`).join(""):"<p>Belum ada penukaran reward.</p>");
+ }catch(e){history.innerHTML=`<p class="member-message">${escAdmin(e.message)}</p>`;}
+}
+async function redeemMoonCookie(){
+ const msg=$("#moonShopMemberMessage"),btn=$("#redeemMoonCookie");if(!memberSession){msg.textContent="Login MoonBbie diperlukan.";return;}
+ if(!confirm("Tukarkan 500 Moon Points untuk 1 Free Cookie?"))return;
+ btn.disabled=true;msg.textContent="Memproses...";
+ try{const r=await memberApi("/rest/v1/rpc/redeem_moonbbie_free_cookie",{method:"POST",body:"{}"});const data=await r.json();if(!r.ok)throw new Error(data.message||"Redemption gagal.");msg.textContent="Berhasil! Redemption tercatat. Admin akan memproses reward.";await loadMemberAccount();await loadMoonShopMember();}
+ catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}
+}
+document.addEventListener("submit",async e=>{
+ const form=e.target.closest(".product-review-form");if(!form)return;e.preventDefault();
+ const btn=form.querySelector("button[type=submit]"),msg=form.querySelector(".member-message"),fd=new FormData(form);
+ btn.disabled=true;msg.textContent="Mengirim review...";
+ try{
+  let photoPath=null;const file=fd.get("reviewPhoto");
+  if(file&&file.size){
+   if(file.size>5*1024*1024)throw new Error("Ukuran foto maksimal 5 MB.");
+   const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
+   photoPath=memberSession.user.id+"/"+form.dataset.reviewOrder+"/"+form.dataset.reviewProduct+"-"+Date.now()+"."+ext;
+   const up=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/storage/v1/object/moonbbie-reviews/"+photoPath,{method:"POST",headers:{...memberHeaders(),"Content-Type":file.type||"image/jpeg","x-upsert":"false"},body:file});
+   if(!up.ok){const err=await up.json().catch(()=>({}));throw new Error(err.message||"Foto gagal diunggah.");}
+  }
+  const r=await memberApi("/rest/v1/rpc/submit_moonbbie_product_review",{method:"POST",body:JSON.stringify({p_order_id:Number(form.dataset.reviewOrder),p_product_id:form.dataset.reviewProduct,p_product_name:form.dataset.reviewName,p_rating:Number(fd.get("rating")),p_review_text:String(fd.get("reviewText")||"").trim(),p_photo_path:photoPath})});
+  const data=await r.json();if(!r.ok)throw new Error(data.message||"Review gagal dikirim.");
+  msg.textContent="Review terkirim dan menunggu moderasi.";await loadMemberReviews();
+ }catch(err){msg.textContent=err.message;}finally{btn.disabled=false;}
+});
+document.addEventListener("click",e=>{if(e.target.closest("#redeemMoonCookie"))redeemMoonCookie()});
 async function loadMemberOrders(){
  const el=$("#memberOrders");if(!el||!memberSession?.user?.id)return;
  el.innerHTML='<p class="member-intro">Memuat pesanan...</p>';
@@ -202,7 +272,7 @@ async function loadMemberAddresses(){
 function setMemberRecoveryView(view){
  ["memberAuthView","memberPhoneView","memberAccountView","memberRecoveryView","memberResetView"].forEach(id=>$("#"+id).hidden=id!==view);
 }
-document.querySelectorAll("[data-account-tab]").forEach(b=>b.addEventListener("click",()=>{showMemberAccountTab(b.dataset.accountTab);if(b.dataset.accountTab==="wishlist")loadMemberWishlist();}));
+document.querySelectorAll("[data-account-tab]").forEach(b=>b.addEventListener("click",()=>{showMemberAccountTab(b.dataset.accountTab);if(b.dataset.accountTab==="wishlist")loadMemberWishlist();if(b.dataset.accountTab==="reviews")loadMemberReviews();if(b.dataset.accountTab==="moonshop")loadMoonShopMember();}));
 $("#memberForgotOpen")?.addEventListener("click",()=>{setMemberRecoveryView("memberRecoveryView");$("#memberRecoveryMessage").textContent="";});
 $("#memberRecoveryBack")?.addEventListener("click",()=>{setMemberRecoveryView("memberAuthView");setMemberMode("login");});
 $("#memberRecoveryForm")?.addEventListener("submit",async e=>{
@@ -507,8 +577,9 @@ function renderProducts(){
   grid.innerHTML=filtered.length?filtered.map(p=>{
     const qty=cart[p.id]||0;
     const soldOut=p.stock===0;const atLimit=Number.isInteger(p.stock)&&qty>=p.stock;
-    return `<article class="product-card" style="--product-accent:${p.color}"><div class="product-image-wrap"><img class="product-image" src="./assets/products/${p.image}" alt="${p.name}" loading="lazy">${p.tag?`<span class="product-tag">${p.tag}</span>`:""}</div><div class="product-info"><div class="product-title-row"><h3>${p.name}</h3><span class="product-price">${money(p.price)}</span><button type="button" class="wishlist-toggle ${wishlistIds.has(String(p.id))?"is-saved":""}" data-wishlist-toggle="${p.id}" aria-label="${wishlistIds.has(String(p.id))?"Hapus dari":"Simpan ke"} wishlist" aria-pressed="${wishlistIds.has(String(p.id))}">${wishlistIds.has(String(p.id))?"♥":"♡"}</button></div><p>${p.desc}</p>${p.stock!==null&&p.stock!==undefined?`<small class="stock-note ${soldOut?"sold-out":""}">${soldOut?"Sold out":"Sisa stok: "+p.stock}</small>`:""}${qty?`<div class="product-qty"><button data-product-qty="${p.id}" data-change="-1" aria-label="Kurangi ${p.name}">−</button><b>${qty}</b><button data-product-qty="${p.id}" data-change="1" aria-label="Tambah ${p.name}" ${atLimit?"disabled":""}>＋</button></div>`:`<button class="add-button" data-add="${p.id}" ${soldOut?"disabled":""}><span>＋</span> ${soldOut?"Sold out":"Add to cart"}</button>`}</div></article>`;
+    return `<article class="product-card" style="--product-accent:${p.color}"><div class="product-image-wrap"><img class="product-image" src="./assets/products/${p.image}" alt="${p.name}" loading="lazy">${p.tag?`<span class="product-tag">${p.tag}</span>`:""}</div><div class="product-info"><div class="product-title-row"><h3>${p.name}</h3><span class="product-price">${money(p.price)}</span><button type="button" class="wishlist-toggle ${wishlistIds.has(String(p.id))?"is-saved":""}" data-wishlist-toggle="${p.id}" aria-label="${wishlistIds.has(String(p.id))?"Hapus dari":"Simpan ke"} wishlist" aria-pressed="${wishlistIds.has(String(p.id))}">${wishlistIds.has(String(p.id))?"♥":"♡"}</button></div><p>${p.desc}</p><div class="product-review-summary" data-product-review-summary="${p.id}"></div>${p.stock!==null&&p.stock!==undefined?`<small class="stock-note ${soldOut?"sold-out":""}">${soldOut?"Sold out":"Sisa stok: "+p.stock}</small>`:""}${qty?`<div class="product-qty"><button data-product-qty="${p.id}" data-change="-1" aria-label="Kurangi ${p.name}">−</button><b>${qty}</b><button data-product-qty="${p.id}" data-change="1" aria-label="Tambah ${p.name}" ${atLimit?"disabled":""}>＋</button></div>`:`<button class="add-button" data-add="${p.id}" ${soldOut?"disabled":""}><span>＋</span> ${soldOut?"Sold out":"Add to cart"}</button>`}</div></article>`;
   }).join(""):`<div class="no-results"><span>🍪</span><b>Cookies belum ketemu</b><p>Coba kata kunci atau filter harga lainnya.</p></div>`;
+  if(typeof loadApprovedProductReviewSummaries==="function")loadApprovedProductReviewSummaries();
 }
 function cartCount(){return Object.values(cart).reduce((a,b)=>a+b,0)}
 function subtotalNow(){return products.reduce((sum,p)=>sum+p.price*(cart[p.id]||0),0)}
@@ -717,3 +788,5 @@ handleMemberEmailReturn();
 handleMemberRecoveryReturn();
 restoreOAuthSession();
 if(!supabaseReady())setPromoFeedback("Promo code akan aktif setelah database Supabase disambungkan.");renderProducts();renderCart();updateFulfillmentFields();loadInventory();loadHomepageCommunityWall();
+
+document.addEventListener('DOMContentLoaded',loadApprovedProductReviewSummaries);

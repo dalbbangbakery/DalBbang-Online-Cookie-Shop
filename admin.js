@@ -36,7 +36,7 @@ async function loadCommandCenter(){
  }catch(e){[sales,alerts,tops,attention].forEach(el=>el.innerHTML=`<p class="message">${recapEsc(e.message)}</p>`);showMessage("Command Center gagal dimuat: "+e.message,"error");}
 }
 
-async function openDashboard(){if($("#staffNavOption"))$("#staffNavOption").hidden=adminProfile?.role!=="owner";$("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await loadModuleAccess();const permitted=adminProfile?.role==="owner"?["overview","orders","stock","vouchers","members","recap","community","mail"]:Object.keys(modulePermissionMap).filter(k=>moduleAccess[k]);const first=permitted[0]||"overview";await Promise.all([moduleAccess.orders||adminProfile?.role==="owner"?loadOrders():Promise.resolve(),moduleAccess.stock||adminProfile?.role==="owner"?Promise.all([loadProducts(),loadInventoryHistory()]):Promise.resolve(),moduleAccess.vouchers||adminProfile?.role==="owner"?loadVouchers():Promise.resolve(),moduleAccess.members||adminProfile?.role==="owner"?loadMembers():Promise.resolve()]);$("#managementSelect").value=first;switchManagementTab(first);}
+async function openDashboard(){if($("#staffNavOption"))$("#staffNavOption").hidden=adminProfile?.role!=="owner";$("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await loadModuleAccess();const permitted=adminProfile?.role==="owner"?["overview","orders","stock","vouchers","members","recap","community","reviews","moonshop","mail"]:Object.keys(modulePermissionMap).filter(k=>moduleAccess[k]);const first=permitted[0]||"overview";await Promise.all([moduleAccess.orders||adminProfile?.role==="owner"?loadOrders():Promise.resolve(),moduleAccess.stock||adminProfile?.role==="owner"?Promise.all([loadProducts(),loadInventoryHistory()]):Promise.resolve(),moduleAccess.vouchers||adminProfile?.role==="owner"?loadVouchers():Promise.resolve(),moduleAccess.members||adminProfile?.role==="owner"?loadMembers():Promise.resolve()]);$("#managementSelect").value=first;switchManagementTab(first);}
 function fmtDate(s){if(!s)return "—";return new Date(s).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})}
 function statusLabel(s){return ({pending_confirmation:"Menunggu konfirmasi",confirmed:"Dikonfirmasi",rejected:"Ditolak",completed:"Selesai",unpaid:"Belum dibayar",pending_verification:"Menunggu verifikasi",verified:"Terverifikasi"})[s]||s}
 async function canManageShipping(){
@@ -204,8 +204,8 @@ $("#recapMonth").value=currentMonthKey();
 $("#exportRecap").addEventListener("click",exportRecapCsv);
 
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;b.textContent="Memeriksa...";$("#loginMessage").textContent="";try{const d=new FormData(e.currentTarget);await signIn(d.get("email"),d.get("password"));await openDashboard()}catch(err){$("#loginMessage").textContent=err.message;signOut()}finally{b.disabled=false;b.textContent="Masuk ke dashboard"}});
-$("#logoutButton").addEventListener("click",signOut);$("#refreshOrders").addEventListener("click",loadOrders);$("#refreshProducts").addEventListener("click",()=>Promise.all([loadProducts(),loadInventoryHistory()]));$("#refreshInventoryHistory")?.addEventListener("click",loadInventoryHistory);$("#refreshVouchers").addEventListener("click",loadVouchers);$("#refreshMembers").addEventListener("click",loadMembers);$("#refreshCommunity").addEventListener("click",loadCommunityModeration);
-const modulePermissionMap={overview:"dashboard.view",orders:"orders.view",stock:"inventory.view",vouchers:"vouchers.view",members:"members.view",recap:"reports.view",community:"community.view",mail:"mail.view"};
+$("#logoutButton").addEventListener("click",signOut);$("#refreshOrders").addEventListener("click",loadOrders);$("#refreshProducts").addEventListener("click",()=>Promise.all([loadProducts(),loadInventoryHistory()]));$("#refreshInventoryHistory")?.addEventListener("click",loadInventoryHistory);$("#refreshVouchers").addEventListener("click",loadVouchers);$("#refreshMembers").addEventListener("click",loadMembers);$("#refreshCommunity").addEventListener("click",loadCommunityModeration);$("#refreshProductReviews")?.addEventListener("click",loadProductReviews);$("#refreshMoonRedemptions")?.addEventListener("click",loadMoonRedemptions);
+const modulePermissionMap={overview:"dashboard.view",orders:"orders.view",stock:"inventory.view",vouchers:"vouchers.view",members:"members.view",recap:"reports.view",community:"community.view",reviews:"reviews.moderate",moonshop:"moonshop.manage",mail:"mail.view"};
 let moduleAccess={};
 async function loadModuleAccess(){
  if(adminProfile?.role==="owner"){moduleAccess=Object.fromEntries(Object.keys(modulePermissionMap).map(k=>[k,true]));return;}
@@ -222,9 +222,11 @@ async function loadModuleAccess(){
 function switchManagementTab(tab){
  if(adminProfile?.role!=="owner"&&modulePermissionMap[tab]&&!moduleAccess[tab]){showMessage("Akun Staff belum memiliki permission untuk modul ini.","error");const fallback=Object.keys(modulePermissionMap).find(k=>moduleAccess[k])||"overview";$("#managementSelect").value=fallback;tab=fallback;}
  if(tab==="staff"&&adminProfile?.role!=="owner"){showMessage("Hanya Owner yang dapat mengakses Staff & Permissions.","error");$("#managementSelect").value="overview";tab="overview";}
- ["overview","orders","stock","vouchers","members","recap","community","mail","staff"].forEach(name=>{const panel=$("#"+name+"Tab");if(panel)panel.hidden=tab!==name;});
+ ["overview","orders","stock","vouchers","members","recap","community","reviews","moonshop","mail","staff"].forEach(name=>{const panel=$("#"+name+"Tab");if(panel)panel.hidden=tab!==name;});
  if(tab==="recap")loadRecap();
  if(tab==="community")loadCommunityModeration();
+ if(tab==="reviews")loadProductReviews();
+ if(tab==="moonshop")loadMoonRedemptions();
  if(tab==="mail")loadMailCenter();
  if(tab==="staff"){loadStaffPermissions();loadAuditActivity();}
  if(tab==="overview")loadCommandCenter();
@@ -348,6 +350,27 @@ $("#vouchersList").addEventListener("click",async e=>{const b=e.target.closest("
 $("#showArchivedOrders").addEventListener("change",e=>{showArchivedOrders=e.target.checked;loadOrders()});
 
 
+
+async function loadProductReviews(){
+ const el=$("#productReviewsList");if(!el)return;el.innerHTML='<p class="muted">Memuat review...</p>';
+ try{
+  const rows=await api("/rest/v1/moonbbie_product_reviews?select=*&order=created_at.desc&limit=200");
+  const cards=await Promise.all(rows.map(async x=>{let photo="";if(x.photo_path){try{const signed=await api("/storage/v1/object/sign/moonbbie-reviews/"+x.photo_path,{method:"POST",body:{expiresIn:1800}});photo=cfg.supabaseUrl.replace(/\/$/,"")+"/storage/v1"+(signed.signedURL||signed.signedUrl);}catch{}}return `<article class="order-card"><div class="order-top"><div><b>${escAdmin(x.product_name)}</b><small> · ${escAdmin(x.user_id)} · Order ${x.order_id}</small></div><span class="pill ${x.status==="approved"?"green":x.status==="rejected"?"red":"yellow"}">${x.status}</span></div><p style="color:#bd8b2b">${"★".repeat(Number(x.rating))}${"☆".repeat(5-Number(x.rating))}</p><p>${escAdmin(x.review_text)}</p>${photo?`<img src="${photo}" alt="Foto review" style="max-width:280px;width:100%;border-radius:12px">`:""}${x.status==="pending"?`<div class="order-actions"><button class="primary" data-review-decision="${x.id}" data-decision="approved">Approve</button><button class="danger" data-review-decision="${x.id}" data-decision="rejected">Reject</button></div>`:""}</article>`;}));
+  el.innerHTML=cards.join("")||'<p class="muted">Belum ada review.</p>';
+ }catch(e){el.innerHTML=`<p class="message">${e.message}</p>`;}
+}
+async function loadMoonRedemptions(){
+ const el=$("#moonRedemptionsList");if(!el)return;el.innerHTML='<p class="muted">Memuat redemption...</p>';
+ try{
+  const rows=await api("/rest/v1/moonbbie_point_redemptions?select=*&order=created_at.desc&limit=200");
+  el.innerHTML=rows.length?rows.map(x=>`<article class="order-card"><div class="order-top"><div><b>${x.reward_name}</b><small>Member: ${x.user_id} · ${new Date(x.created_at).toLocaleString("id-ID")}</small></div><span class="pill ${x.status==="fulfilled"?"green":x.status==="rejected"?"red":"yellow"}">${x.status}</span></div><p><b>${Number(x.points_spent)} Moon Points</b> · Redemption #${x.id}</p>${x.status==="pending"?`<div class="order-actions"><button class="primary" data-redemption-action="${x.id}" data-action="approved">Approve</button><button class="danger" data-redemption-action="${x.id}" data-action="rejected">Reject & Refund</button></div>`:x.status==="approved"?`<div class="order-actions"><button class="primary" data-redemption-action="${x.id}" data-action="fulfilled">Mark as Fulfilled</button></div>`:""}</article>`).join(""):'<p class="muted">Belum ada redemption Moon Shop.</p>';
+ }catch(e){el.innerHTML=`<p class="message">${e.message}</p>`;}
+}
+$("#productReviewsList")?.addEventListener("click",async e=>{const b=e.target.closest("[data-review-decision]");if(!b)return;b.disabled=true;try{await api("/rest/v1/rpc/moderate_moonbbie_product_review",{method:"POST",body:{p_review_id:Number(b.dataset.reviewDecision),p_decision:b.dataset.decision}});showMessage("Status review diperbarui.","success");await loadProductReviews();}catch(err){showMessage(err.message,"error");b.disabled=false;}});
+$("#moonRedemptionsList")?.addEventListener("click",async e=>{const b=e.target.closest("[data-redemption-action]");if(!b)return;const action=b.dataset.action;if(!confirm(action==="rejected"?"Tolak redemption dan kembalikan 500 Moon Points?":action==="fulfilled"?"Tandai reward sudah diberikan?":"Setujui redemption ini?"))return;b.disabled=true;try{await api("/rest/v1/rpc/admin_update_moonbbie_redemption",{method:"POST",body:{p_redemption_id:Number(b.dataset.redemptionAction),p_action:action}});showMessage("Redemption diperbarui.","success");await loadMoonRedemptions();}catch(err){showMessage(err.message,"error");b.disabled=false;}});
+$("#refreshProductReviews")?.addEventListener("click",loadProductReviews);
+$("#refreshMoonRedemptions")?.addEventListener("click",loadMoonRedemptions);
+
 async function loadCommunityModeration(){
  const list=$("#communityModerationList");if(!list)return;list.innerHTML='<p class="muted">Memuat kontribusi...</p>';
  try{
@@ -445,7 +468,9 @@ const permissionCatalog=[
 ["reports.view","Reports","Melihat rekapan dan laporan"],
 ["reports.export","Reports","Mengunduh laporan"],
 ["moon_points.view","Moon Points","Melihat saldo dan riwayat Moon Points"],
-["moon_points.adjust","Moon Points","Menambah atau mengurangi Moon Points"]
+["moon_points.adjust","Moon Points","Menambah atau mengurangi Moon Points"],
+["reviews.moderate","Product Reviews","Menyetujui atau menolak review pelanggan"],
+["moonshop.manage","Moon Shop","Mengelola redemption dan pemberian reward"]
 ];
 let selectedStaffId=null;
 async function loadStaffPermissions(){
