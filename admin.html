@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#FEF4E8"><title>Admin DalBbang</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="admin.css?v=3.1.0-inventory1"></head>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#FEF4E8"><title>Admin DalBbang</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="admin.css?v=3.2.1"></head>
 <body><header class="admin-header"><a href="./index.html" class="brand"><img src="./assets/logo-dalbbang.webp" alt=""><span>DalBbang <small>ADMIN</small></span></a><a href="./index.html" class="back-link">← Website DalBbang</a></header>
 <main class="admin-wrap"><section id="loginView" class="login-card"><p class="eyebrow">MOONBBIES MANAGEMENT</p><h1>Admin DalBbang</h1><p>Masuk menggunakan akun staf yang sudah didaftarkan oleh pemilik.</p><form id="loginForm"><label>Email<input name="email" type="email" autocomplete="username" required placeholder="admin@dalbbang.com"></label><label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Password"></label><button class="primary" type="submit">Masuk ke dashboard</button><p id="loginMessage" class="message" role="status"></p></form></section>
 <section id="dashboardView" hidden><div class="welcome-row"><div><p class="eyebrow">DALBBANG BAKERY</p><h1>Dashboard</h1><p id="welcomeName">Selamat datang!</p></div><button id="logoutButton" class="secondary">Keluar</button></div>
 <div class="summary-grid"><article><span>Pesanan menunggu</span><strong id="pendingCount">0</strong></article><article><span>Menunggu pembayaran</span><strong id="paymentCount">0</strong></article><article><span>Total pesanan</span><strong id="totalCount">0</strong></article></div>
 <div class="management-nav"><label for="managementSelect">Management</label><select id="managementSelect" aria-label="Pilih modul Management" value="overview">
-<option value="overview">Command Center</option><option value="orders">Pesanan</option><option value="recap">Rekapan</option><option value="stock">Stok cookies</option><option value="vouchers">Voucher</option><option value="members">MoonBbies</option><option value="community">Community</option><option value="staff" id="staffNavOption" hidden>Staff & Permissions</option>
+<option value="overview">Command Center</option><option value="orders">Pesanan</option><option value="recap">Rekapan</option><option value="stock">Stok cookies</option><option value="vouchers">Voucher</option><option value="members">MoonBbies</option><option value="community">Community</option><option value="mail">Mail Center</option><option value="staff" id="staffNavOption" hidden>Staff & Permissions</option>
 </select></div>
 <section id="overviewTab" class="panel command-center">
 <div class="panel-heading"><div><p class="eyebrow">DALBBANG COMMAND CENTER</p><h2>Business Overview</h2><p>Ringkasan operasional berdasarkan pesanan terbaru yang tersedia.</p></div><button id="refreshOverview" class="secondary">↻ Refresh</button></div>
@@ -43,6 +43,21 @@
 <section id="membersTab" class="panel" hidden><div class="panel-heading"><div><h2>MoonBbies Membership</h2><p>Member dan saldo Moon Points. 1 point setiap Rp1.000 setelah pembayaran diverifikasi.</p></div><button id="refreshMembers" class="secondary">↻ Refresh</button></div><p id="moonPointsPermissionNote" class="muted">Memeriksa akses Moon Points...</p><label class="moon-member-search">Cari MoonBbies<input id="moonMemberSearch" type="search" placeholder="Nama, nomor WhatsApp, atau Member ID"></label><div id="membersList" class="orders-list"><p class="muted">Memuat member...</p></div></section>
 <section id="communityTab" class="panel" hidden><div class="panel-heading"><div><h2>Moderasi Community</h2><p>Periksa testimoni dan foto MoonBbies. Kontribusi yang disetujui akan tampil di website.</p></div><button id="refreshCommunity" class="secondary">↻ Refresh</button></div><div id="communityModerationList" class="orders-list"><p class="muted">Memuat kontribusi...</p></div></section>
 
+<section id="mailTab" class="panel" hidden>
+  <div class="panel-heading"><div><h2>Mail Center</h2><p>Kirim pengumuman dan voucher ke MoonBbies melalui in-app mailbox.</p></div><button id="refreshMailCenter" class="secondary">↻ Refresh</button></div>
+  <form id="mailCampaignForm" class="mail-campaign-form" hidden>
+    <label>Jenis pesan<select name="messageType"><option value="announcement">Announcement</option><option value="voucher">Voucher Mail</option><option value="special_offer">Special Offer</option><option value="birthday">Birthday Mail</option><option value="membership">Member Update</option></select></label>
+    <label>Judul pesan<input name="title" maxlength="120" required placeholder="Contoh: Special Treat for MoonBbies"></label>
+    <label>Isi pesan<textarea name="body" rows="5" maxlength="2000" required placeholder="Tulis pesan untuk MoonBbies..."></textarea></label>
+    <label>Kode voucher (khusus Voucher Mail)<input name="rewardCode" maxlength="60" placeholder="Contoh: MOONBBIE10"></label>
+    <label>Target penerima<select name="audienceType" id="mailAudience"><option value="all">Semua MoonBbies</option><option value="selected">Pilih MoonBbies tertentu</option></select></label>
+    <label id="mailRecipientsWrap" hidden>Pilih penerima (bisa lebih dari satu)<select id="mailRecipients" multiple size="7"></select><small>Penerima yang tersedia berasal dari akun MoonBbies terdaftar.</small></label>
+    <button class="primary" type="submit" id="sendMailCampaign">Kirim ke Mailbox MoonBbies</button>
+    <p id="mailCampaignStatus" class="message" role="status"></p>
+  </form>
+  <div class="panel-heading"><div><h3>Riwayat Campaign</h3><p>Ringkasan pesan yang pernah dikirim oleh tim DalBbang.</p></div></div>
+  <div id="mailCampaignHistory"><p class="muted">Memuat riwayat...</p></div>
+</section>
 <section id="staffTab" class="panel" hidden>
  <div class="panel-heading"><div><h2>Staff & Permissions</h2><p>Atur akses setiap Staff. Akun Owner selalu memiliki akses penuh dan tidak dapat diubah dari panel ini.</p></div><button id="refreshStaff" class="secondary">↻ Refresh</button></div>
  <article class="recap-card staff-register"><h3>Daftarkan Staff</h3><p>Buat akun terlebih dahulu di Supabase Authentication → Users, lalu masukkan User ID di sini. Pembuatan profil dashboard hanya dapat dilakukan Owner.</p><div class="staff-register-fields"><label>Nama Staff<input id="newStaffName" maxlength="80" placeholder="Nama Staff"></label><label>Supabase Auth User ID<input id="newStaffUserId" placeholder="UUID dari Authentication → Users"></label><button id="registerStaff" class="primary">+ Daftarkan Staff</button></div></article>
@@ -52,4 +67,4 @@
  </div>
 </section>
 <p id="dashboardMessage" class="message" role="status"></p></section></main>
-<script src="config.js?v=2.9.1-hotfix2"></script><script src="admin.js?v=3.1.0-inventory1"></script></body></html>
+<script src="config.js?v=2.9.1-hotfix2"></script><script src="admin.js?v=3.2.1"></script></body></html>

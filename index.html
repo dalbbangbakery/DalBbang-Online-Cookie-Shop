@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3.2.0-hotfix2">
+  <link rel="stylesheet" href="styles.css?v=3.2.1">
 </head>
 <body>
   <div class="announcement">A little happiness is baking for you ♡</div>
@@ -84,7 +84,17 @@
   <footer class="footer"><a class="footer-brand" href="#home" aria-label="DalBbang"><img src="assets/logo-dalbbang.webp" alt="DalBbang logo"></a><p>Little cookies, big happiness ♡</p><small>© <span id="year"></span> DalBbang. Made with love.</small><a class="footer-admin-link" href="#home" id="teamLoginLink">Team login</a></footer>
 
 
-  <div class="member-backdrop" id="memberBackdrop" hidden></div>
+<div class="guest-reminder-backdrop" id="guestReminderBackdrop" hidden></div>
+  <section class="guest-reminder-modal" id="guestReminderModal" hidden role="dialog" aria-modal="true" aria-labelledby="guestReminderTitle">
+    <button type="button" class="guest-reminder-close" id="guestReminderClose" aria-label="Tutup">×</button>
+    <div class="guest-reminder-moon">🌙</div>
+    <h2 id="guestReminderTitle">Sebentar, MoonBbie!</h2>
+    <p>Kamu belum login ke akun DalBbang. Jika melanjutkan sebagai Guest, transaksi ini tidak akan mendapatkan Moon Points dan riwayat pesanan tidak tersimpan di akun.</p>
+    <div class="guest-reminder-benefits"><b>Dengan akun MoonBbies kamu bisa:</b><span>✦ Mengumpulkan Moon Points</span><span>✦ Melihat riwayat dan status pesanan</span><span>✦ Menerima voucher dan notifikasi</span></div>
+    <button type="button" class="checkout-button" id="guestReminderLogin">Login / Daftar MoonBbies</button>
+    <button type="button" class="guest-reminder-continue" id="guestReminderContinue">Lanjut sebagai Guest</button>
+  </section>
+    <div class="member-backdrop" id="memberBackdrop" hidden></div>
   <section class="member-modal" id="memberModal" hidden role="dialog" aria-modal="true" aria-labelledby="memberTitle">
     <button class="member-close" id="memberClose" aria-label="Tutup">×</button>
     <p class="eyebrow">MOONBBIES MEMBERSHIP</p>
@@ -193,7 +203,16 @@
       <label>Tanggal pengambilan<input name="scheduledDate" id="scheduledDate" type="date" required><small class="field-help">Pilih tanggal pesanan.</small></label>
       <label id="scheduledTimeField">Jam pengambilan<input name="scheduledTime" id="scheduledTime" type="time" step="900" required><small class="field-help" id="pickupTimeHelp">Pemesanan minimal 45 menit sebelum waktu pengambilan. Pilihan waktu tersedia setiap 15 menit.</small></label>
       <label>Metode penerimaan<select name="fulfillmentType" id="fulfillmentType" required><option value="local_delivery">Delivery lokal · Gratis ongkir</option><option value="pickup">Self pickup · Ambil di DalBbang</option><option value="out_of_town">Pengiriman luar kota</option></select></label>
-      <div id="addressField"><label>Alamat lengkap<textarea name="customerAddress" id="customerAddress" autocomplete="street-address" rows="3" placeholder="Nama jalan, nomor rumah, kecamatan, kota"></textarea></label></div>
+      <div id="addressField">
+        <div id="savedAddressCheckout" class="saved-address-checkout" hidden>
+          <label>Pilih alamat tersimpan<select id="checkoutSavedAddress"><option value="">Isi alamat baru</option></select></label>
+        </div>
+        <label>Alamat lengkap<textarea name="customerAddress" id="customerAddress" autocomplete="street-address" rows="3" placeholder="Nama jalan, nomor rumah, kecamatan, kota"></textarea></label>
+        <div id="saveAddressCheckoutWrap" class="save-address-checkout" hidden>
+          <label>Label alamat baru<input id="checkoutAddressLabel" maxlength="40" placeholder="Rumah, Kantor"></label>
+          <label class="save-address-check"><input type="checkbox" id="saveAddressToProfile"> Simpan alamat ini ke profil MoonBbie</label>
+        </div>
+      </div>
       <div id="pickupInfo" class="choice-info" hidden><b>Self pickup DalBbang</b><p>Pesanan bisa diambil langsung di lokasi DalBbang.</p><a href="https://maps.app.goo.gl/5GjiQ2cvMRT4oFPK8" target="_blank" rel="noopener">Buka lokasi DalBbang di Google Maps ↗</a></div>
       <div id="shippingField" hidden><label>Ekspedisi luar kota<select name="shippingCarrier" id="shippingCarrier"><option value="jnt">J&T Express</option><option value="shopee">Shopee</option></select></label><div class="choice-info"><p>Ongkir luar kota akan dikonfirmasi admin setelah alamat diperiksa. Pembayaran ongkir dilakukan terpisah.</p><a id="shippingLink" href="https://jet.co.id/rates" target="_blank" rel="noopener">Cek tarif J&T ↗</a></div></div>
       <label>Catatan pesanan <span class="optional">(opsional)</span><textarea name="orderNote" rows="2" placeholder="Patokan alamat atau request tambahan"></textarea></label>
@@ -211,6 +230,6 @@
     </form>
   </aside>
   <button class="floating-cart" id="floatingCart" aria-label="Buka keranjang">♡ <span>Basket</span><b id="floatingCartCount">0</b></button>
-  <script src="products.js?v=2.3.3"></script><script src="config.js?v=2.3.3"></script><script src="script.js?v=3.2.0-hotfix2"></script>
+  <script src="products.js?v=2.3.3"></script><script src="config.js?v=2.3.3"></script><script src="script.js?v=3.2.1"></script>
 </body>
 </html>

@@ -232,3 +232,17 @@
 .password-input-wrap>input{display:block;width:100%;padding-right:58px!important;position:relative;z-index:1}
 .password-visibility-toggle{position:absolute!important;right:7px!important;top:50%!important;transform:translateY(-50%)!important;z-index:3!important;width:42px!important;height:42px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:0!important;border-radius:10px!important;background:#f7ead8!important;color:#5c3b05!important;font-size:21px!important;line-height:1!important;cursor:pointer!important;opacity:1!important;visibility:visible!important}
 .password-visibility-toggle:focus-visible{outline:2px solid #9b7044;outline-offset:2px}
+
+/* DalBbang v3.2.1: checkout saved addresses and guest reminder */
+.saved-address-checkout{margin:8px 0 12px}
+.save-address-checkout{display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid #eadfce;border-radius:12px;background:#fffaf3}
+.save-address-check{display:flex!important;grid-template-columns:auto 1fr!important;align-items:center;gap:8px!important}
+.save-address-check input{width:auto!important}
+.guest-reminder-backdrop{position:fixed;inset:0;background:rgba(35,25,18,.58);z-index:1200}
+.guest-reminder-modal{position:fixed;z-index:1201;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,440px);max-height:88vh;overflow:auto;background:#fffaf3;border:1px solid #eadfce;border-radius:22px;padding:26px 22px 20px;box-shadow:0 18px 60px #24170f55;text-align:center;color:#513b29}
+.guest-reminder-modal h2{font-family:Jua,sans-serif;margin:6px 0 10px}
+.guest-reminder-modal p{font-size:.94rem;line-height:1.55;color:#796b5d}
+.guest-reminder-moon{font-size:2rem}
+.guest-reminder-close{position:absolute;right:12px;top:8px;border:0;background:transparent;font-size:28px;color:#795b42;cursor:pointer}
+.guest-reminder-benefits{display:grid;gap:8px;text-align:left;background:#f5eadb;border-radius:13px;padding:14px;margin:14px 0;color:#62482f;font-size:.88rem}
+.guest-reminder-continue{display:block;width:100%;margin-top:10px;border:1px solid #d8c8b6;border-radius:999px;padding:12px;background:transparent;color:#62482f;font-weight:800;cursor:pointer}

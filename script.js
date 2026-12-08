@@ -54,6 +54,8 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 
 const MEMBER_SESSION_KEY="dalbbang_moonbbies_session";
 let memberSession=null,memberMode="login";
+let checkoutSavedAddresses=[];
+let guestReminderConfirmed=false;
 function memberHeaders(token=memberSession?.access_token||config.supabaseAnonKey){return {"Content-Type":"application/json","apikey":config.supabaseAnonKey,"Authorization":"Bearer "+token};}
 function setMemberMessage(message){const el=$("#memberAuthMessage");if(el)el.textContent=message||"";}
 function openMemberModal(){ $("#memberModal").hidden=false;$("#memberBackdrop").hidden=false;document.body.classList.add("member-open"); }
@@ -78,7 +80,7 @@ async function memberAuthRequest(path,body){
   const res=await fetch(config.supabaseUrl.replace(/\/$/,"")+path,{method:"POST",headers:{"Content-Type":"application/json","apikey":config.supabaseAnonKey},body:JSON.stringify(body)});
   const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.msg||data.message||data.error_description||"Autentikasi belum berhasil.");return data;
 }
-function saveMemberSession(session){memberSession=session;try{localStorage.setItem(MEMBER_SESSION_KEY,JSON.stringify(session));}catch(e){}if(typeof renderCart==="function")renderCart();}
+function saveMemberSession(session){memberSession=session;try{localStorage.setItem(MEMBER_SESSION_KEY,JSON.stringify(session));}catch(e){}if(typeof renderCart==="function")renderCart();if(!$("#checkoutForm")?.hidden)loadCheckoutSavedAddresses();}
 async function refreshMemberSession(){
   if(!memberSession?.refresh_token)return false;
   const refreshed=await memberAuthRequest("/auth/v1/token?grant_type=refresh_token",{refresh_token:memberSession.refresh_token});
@@ -262,6 +264,76 @@ function handleMemberRecoveryReturn(){
   history.replaceState(null,"",window.location.pathname+"?member=recovery");
  }
 }
+
+async function loadCheckoutSavedAddresses(){
+ const wrap=$("#savedAddressCheckout"),select=$("#checkoutSavedAddress"),saveWrap=$("#saveAddressCheckoutWrap");
+ if(!wrap||!select)return;
+ checkoutSavedAddresses=[];
+ if(!memberSession?.access_token||!memberSession?.user?.id){
+  wrap.hidden=true;if(saveWrap)saveWrap.hidden=true;return;
+ }
+ try{
+  const rows=await memberApi("/rest/v1/moonbbie_addresses?select=id,label,recipient_name,phone_number,full_address,is_default&order=is_default.desc,created_at.desc");
+  if(!Array.isArray(rows))throw new Error("Alamat tersimpan tidak valid.");
+  checkoutSavedAddresses=rows;
+  wrap.hidden=!rows.length;
+  if(saveWrap)saveWrap.hidden=false;
+  select.innerHTML='<option value="">Isi alamat baru</option>'+rows.map(a=>`<option value="${a.id}">${escAdmin(a.label)}${a.is_default?" · Utama":""}</option>`).join("");
+  const chosen=rows.find(a=>a.is_default)||rows[0];
+  const form=$("#checkoutForm");
+  const hasExistingCheckoutDetails=!!(form.elements.customerName.value.trim()||form.elements.customerPhone.value.trim()||form.elements.customerAddress.value.trim());
+  if(chosen&&!hasExistingCheckoutDetails){select.value=String(chosen.id);applyCheckoutSavedAddress(chosen);}
+  else if(chosen){select.value="";}
+ }catch(err){
+  wrap.hidden=true;
+  if(saveWrap)saveWrap.hidden=false;
+  console.warn("Saved address checkout load failed:",err.message);
+ }
+}
+function applyCheckoutSavedAddress(address){
+ if(!address)return;
+ const form=$("#checkoutForm");
+ form.elements.customerName.value=address.recipient_name||"";
+ form.elements.customerPhone.value=address.phone_number||"";
+ form.elements.customerAddress.value=address.full_address||"";
+ const save=$("#saveAddressToProfile"),label=$("#checkoutAddressLabel");
+ if(save)save.checked=false;
+ if(label)label.value="";
+ saveCheckoutState();
+}
+$("#checkoutSavedAddress")?.addEventListener("change",e=>{
+ const address=checkoutSavedAddresses.find(a=>String(a.id)===e.target.value);
+ if(address)applyCheckoutSavedAddress(address);
+ else{
+  const form=$("#checkoutForm");
+  form.elements.customerName.value=memberSession?.user?.user_metadata?.display_name||"";
+  form.elements.customerPhone.value=memberSession?.user?.user_metadata?.phone_number||"";
+  form.elements.customerAddress.value="";
+ }
+});
+async function saveCheckoutAddressIfRequested(data){
+ if(data.get("fulfillmentType")==="pickup"||!memberSession?.access_token||!$("#saveAddressToProfile")?.checked)return;
+ const label=$("#checkoutAddressLabel").value.trim();
+ if(!label)throw new Error("Isi label alamat yang ingin disimpan, misalnya Rumah atau Kantor.");
+ const result=await memberApi("/rest/v1/rpc/save_moonbbie_address",{method:"POST",body:JSON.stringify({
+  p_address_id:null,p_label:label,p_recipient_name:String(data.get("customerName")||"").trim(),
+  p_phone_number:String(data.get("customerPhone")||"").trim(),p_full_address:String(data.get("customerAddress")||"").trim(),p_is_default:false
+ })});
+ const payload=await result.json().catch(()=>({}));
+ if(!result.ok)throw new Error(payload.message||payload.details||"Alamat belum berhasil disimpan ke profil.");
+ $("#saveAddressToProfile").checked=false;
+}
+function openGuestReminder(){ $("#guestReminderBackdrop").hidden=false;$("#guestReminderModal").hidden=false; }
+function closeGuestReminder(){ $("#guestReminderBackdrop").hidden=true;$("#guestReminderModal").hidden=true; }
+$("#guestReminderClose")?.addEventListener("click",closeGuestReminder);
+$("#guestReminderBackdrop")?.addEventListener("click",closeGuestReminder);
+$("#guestReminderContinue")?.addEventListener("click",()=>{
+ guestReminderConfirmed=true;closeGuestReminder();$("#checkoutForm").requestSubmit();
+});
+$("#guestReminderLogin")?.addEventListener("click",()=>{
+ closeGuestReminder();openMemberModal();setMemberMode("login");
+ setMemberMessage("Login atau daftar terlebih dahulu. Keranjang dan detail checkout kamu tetap tersimpan.");
+});
 async function restoreMemberSession(){
   try{const saved=JSON.parse(localStorage.getItem(MEMBER_SESSION_KEY)||"null");if(!saved?.access_token||!saved?.user?.id)return;memberSession=saved;
     const res=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/auth/v1/user",{headers:memberHeaders()});
@@ -408,7 +480,7 @@ $("#filters").addEventListener("click",e=>{const b=e.target.closest("[data-filte
 $("#productSearch").addEventListener("input",renderProducts);
 $("#cartOpen").addEventListener("click",openCart);$("#floatingCart").addEventListener("click",openCart);$("#cartClose").addEventListener("click",closeCart);$("#cartBackdrop").addEventListener("click",closeCart);
 $("#backToCookies").addEventListener("click",()=>{closeCart();$("#cookies").scrollIntoView({behavior:"smooth"})});
-$("#goCheckout").addEventListener("click",()=>{$("#cartItems").hidden=true;$("#cartEmpty").hidden=true;$("#cartFoot").hidden=true;$("#checkoutForm").hidden=false;$("#checkoutSubtotal").textContent=money(subtotalNow());$("#checkoutTotal").textContent=money(subtotalNow()-discountNow());saveCheckoutState()});
+$("#goCheckout").addEventListener("click",()=>{$("#cartItems").hidden=true;$("#cartEmpty").hidden=true;$("#cartFoot").hidden=true;$("#checkoutForm").hidden=false;$("#checkoutSubtotal").textContent=money(subtotalNow());$("#checkoutTotal").textContent=money(subtotalNow()-discountNow());loadCheckoutSavedAddresses();saveCheckoutState()});
 $("#backCart").addEventListener("click",()=>{$("#checkoutForm").hidden=true;$("#cartItems").hidden=false;$("#cartEmpty").hidden=cartCount()>0;$("#cartFoot").hidden=false;saveCheckoutState()});
 $("#applyPromo").addEventListener("click",async()=>{const code=$("#promoInput").value.trim().toUpperCase();if(!code){setPromoFeedback("Masukkan kode promo terlebih dahulu.","error");return}if(!cartCount()){setPromoFeedback("Isi keranjang dulu sebelum memakai promo.","error");return}if(!supabaseReady()){setPromoFeedback("Promo belum aktif: database belum disambungkan. Admin perlu menyelesaikan setup Supabase.","error");return}const btn=$("#applyPromo");btn.disabled=true;btn.textContent="Checking…";try{const result=await rpc("preview_promo",{p_code:code,p_subtotal:subtotalNow()});if(!result.valid)throw new Error(result.message||"Kode promo tidak valid atau sudah tidak berlaku.");appliedPromo={code,discount_type:result.discount_type,discount_value:Number(result.discount_value)};setPromoFeedback(`${code} berhasil digunakan! Kamu hemat ${money(discountNow())}.`,"success");renderCart();saveCheckoutState()}catch(err){appliedPromo=null;setPromoFeedback(err.message||"Kode promo tidak dapat digunakan.","error");renderCart()}finally{btn.disabled=false;btn.textContent="Apply"}});
 $("#promoInput").addEventListener("input",()=>{if(appliedPromo){appliedPromo=null;renderCart()}saveCheckoutState()});
@@ -462,6 +534,8 @@ qrisImage.addEventListener("error",()=>{if(document.querySelector('input[name="p
 if(qrisImage.complete && qrisImage.naturalWidth)enableCheckout();
 $("#checkoutForm").addEventListener("submit",async e=>{
   e.preventDefault();
+  if(!memberSession&&!guestReminderConfirmed){openGuestReminder();return;}
+  guestReminderConfirmed=false;
   if(submittedOrder){$("#checkoutStatus").textContent="Pesanan ini sudah tercatat dengan Order ID "+submittedOrder.order_code+". Mulai pesanan baru jika ingin checkout lagi.";return;}
   if(!cartCount())return;
   if(!supabaseReady()){
@@ -478,6 +552,7 @@ $("#checkoutForm").addEventListener("submit",async e=>{
   submit.textContent="Menyimpan pesanan…";
   $("#checkoutStatus").textContent="Mencatat pesanan sebelum membuka WhatsApp…";
   try{
+    await saveCheckoutAddressIfRequested(data);
     const result=await rpc(memberSession?"create_member_order_with_promo":"create_order_with_promo",{
       p_customer_name:String(data.get("customerName")).trim(),
       p_customer_phone:String(data.get("customerPhone")).trim(),

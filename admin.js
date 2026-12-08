@@ -36,7 +36,7 @@ async function loadCommandCenter(){
  }catch(e){[sales,alerts,tops,attention].forEach(el=>el.innerHTML=`<p class="message">${recapEsc(e.message)}</p>`);showMessage("Command Center gagal dimuat: "+e.message,"error");}
 }
 
-async function openDashboard(){if($("#staffNavOption"))$("#staffNavOption").hidden=adminProfile?.role!=="owner";$("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await loadModuleAccess();const permitted=adminProfile?.role==="owner"?["overview","orders","stock","vouchers","members","recap","community"]:Object.keys(modulePermissionMap).filter(k=>moduleAccess[k]);const first=permitted[0]||"overview";await Promise.all([moduleAccess.orders||adminProfile?.role==="owner"?loadOrders():Promise.resolve(),moduleAccess.stock||adminProfile?.role==="owner"?Promise.all([loadProducts(),loadInventoryHistory()]):Promise.resolve(),moduleAccess.vouchers||adminProfile?.role==="owner"?loadVouchers():Promise.resolve(),moduleAccess.members||adminProfile?.role==="owner"?loadMembers():Promise.resolve()]);$("#managementSelect").value=first;switchManagementTab(first);}
+async function openDashboard(){if($("#staffNavOption"))$("#staffNavOption").hidden=adminProfile?.role!=="owner";$("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await loadModuleAccess();const permitted=adminProfile?.role==="owner"?["overview","orders","stock","vouchers","members","recap","community","mail"]:Object.keys(modulePermissionMap).filter(k=>moduleAccess[k]);const first=permitted[0]||"overview";await Promise.all([moduleAccess.orders||adminProfile?.role==="owner"?loadOrders():Promise.resolve(),moduleAccess.stock||adminProfile?.role==="owner"?Promise.all([loadProducts(),loadInventoryHistory()]):Promise.resolve(),moduleAccess.vouchers||adminProfile?.role==="owner"?loadVouchers():Promise.resolve(),moduleAccess.members||adminProfile?.role==="owner"?loadMembers():Promise.resolve()]);$("#managementSelect").value=first;switchManagementTab(first);}
 function fmtDate(s){if(!s)return "—";return new Date(s).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})}
 function statusLabel(s){return ({pending_confirmation:"Menunggu konfirmasi",confirmed:"Dikonfirmasi",rejected:"Ditolak",completed:"Selesai",unpaid:"Belum dibayar",pending_verification:"Menunggu verifikasi",verified:"Terverifikasi"})[s]||s}
 async function canManageShipping(){
@@ -205,7 +205,7 @@ $("#exportRecap").addEventListener("click",exportRecapCsv);
 
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;b.textContent="Memeriksa...";$("#loginMessage").textContent="";try{const d=new FormData(e.currentTarget);await signIn(d.get("email"),d.get("password"));await openDashboard()}catch(err){$("#loginMessage").textContent=err.message;signOut()}finally{b.disabled=false;b.textContent="Masuk ke dashboard"}});
 $("#logoutButton").addEventListener("click",signOut);$("#refreshOrders").addEventListener("click",loadOrders);$("#refreshProducts").addEventListener("click",()=>Promise.all([loadProducts(),loadInventoryHistory()]));$("#refreshInventoryHistory")?.addEventListener("click",loadInventoryHistory);$("#refreshVouchers").addEventListener("click",loadVouchers);$("#refreshMembers").addEventListener("click",loadMembers);$("#refreshCommunity").addEventListener("click",loadCommunityModeration);
-const modulePermissionMap={overview:"dashboard.view",orders:"orders.view",stock:"inventory.view",vouchers:"vouchers.view",members:"members.view",recap:"reports.view",community:"community.view"};
+const modulePermissionMap={overview:"dashboard.view",orders:"orders.view",stock:"inventory.view",vouchers:"vouchers.view",members:"members.view",recap:"reports.view",community:"community.view",mail:"mail.view"};
 let moduleAccess={};
 async function loadModuleAccess(){
  if(adminProfile?.role==="owner"){moduleAccess=Object.fromEntries(Object.keys(modulePermissionMap).map(k=>[k,true]));return;}
@@ -222,9 +222,10 @@ async function loadModuleAccess(){
 function switchManagementTab(tab){
  if(adminProfile?.role!=="owner"&&modulePermissionMap[tab]&&!moduleAccess[tab]){showMessage("Akun Staff belum memiliki permission untuk modul ini.","error");const fallback=Object.keys(modulePermissionMap).find(k=>moduleAccess[k])||"overview";$("#managementSelect").value=fallback;tab=fallback;}
  if(tab==="staff"&&adminProfile?.role!=="owner"){showMessage("Hanya Owner yang dapat mengakses Staff & Permissions.","error");$("#managementSelect").value="overview";tab="overview";}
- ["overview","orders","stock","vouchers","members","recap","community","staff"].forEach(name=>{const panel=$("#"+name+"Tab");if(panel)panel.hidden=tab!==name;});
+ ["overview","orders","stock","vouchers","members","recap","community","mail","staff"].forEach(name=>{const panel=$("#"+name+"Tab");if(panel)panel.hidden=tab!==name;});
  if(tab==="recap")loadRecap();
  if(tab==="community")loadCommunityModeration();
+ if(tab==="mail")loadMailCenter();
  if(tab==="staff"){loadStaffPermissions();loadAuditActivity();}
  if(tab==="overview")loadCommandCenter();
 }
@@ -372,6 +373,42 @@ $("#communityModerationList").addEventListener("click",async e=>{
 
 
 // v2.9.1 Permission Foundation UI. Database RPC is authoritative.
+
+let mailMembersCache=[];
+async function loadMailCenter(){
+ const recipients=$("#mailRecipients"),history=$("#mailCampaignHistory");
+ try{
+  const canSend=adminProfile?.role==="owner" || await api("/rest/v1/rpc/has_dalbbang_permission",{method:"POST",body:{p_permission:"mail.send"}})===true;
+  $("#mailCampaignForm").hidden=!canSend;
+  if(!canSend)$("#mailCampaignStatus").textContent="Akun Staff hanya memiliki akses melihat Mail Center. Minta Owner memberikan permission mail.send.";
+  if(!mailMembersCache.length){
+   mailMembersCache=await api("/rest/v1/moonbbie_profiles?select=user_id,display_name&order=display_name.asc&limit=1000");
+   recipients.innerHTML=mailMembersCache.map(x=>`<option value="${x.user_id}">${escAdmin(x.display_name||"MoonBbie")} · ${String(x.user_id).slice(0,8)}</option>`).join("");
+  }
+  const rows=await api("/rest/v1/moonbbie_mail_campaigns?select=id,title,body,message_type,audience_type,reward_code,recipient_count,created_at&order=created_at.desc&limit=50");
+  history.innerHTML=rows.length?rows.map(x=>`<article class="order-card"><div class="order-top"><b>${escAdmin(x.title)}</b><span class="pill green">${Number(x.recipient_count)} penerima</span></div><p>${escAdmin(x.body)}</p><div class="order-meta">${escAdmin(x.message_type)} · ${x.audience_type==="all"?"Semua MoonBbies":"Penerima terpilih"} · ${fmtDate(x.created_at)}${x.reward_code?" · Voucher "+escAdmin(x.reward_code):""}</div></article>`).join(""):'<p class="muted">Belum ada campaign terkirim.</p>';
+ }catch(e){history.innerHTML='<p class="message">'+escAdmin(e.message)+'</p>';}
+}
+$("#mailAudience")?.addEventListener("change",e=>{$("#mailRecipientsWrap").hidden=e.target.value!=="selected";});
+$("#mailCampaignForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget,fd=new FormData(form),status=$("#mailCampaignStatus"),button=$("#sendMailCampaign");
+ const messageType=String(fd.get("messageType")),audienceType=String(fd.get("audienceType"));
+ const userIds=[...$("#mailRecipients").selectedOptions].map(x=>x.value);
+ if(audienceType==="selected"&&!userIds.length){status.textContent="Pilih minimal satu MoonBbie.";return;}
+ if(messageType==="voucher"&&!String(fd.get("rewardCode")||"").trim()){status.textContent="Masukkan kode voucher yang aktif.";return;}
+ button.disabled=true;status.textContent="Mengirim pesan ke Mailbox...";
+ try{
+  const result=await api("/rest/v1/rpc/send_moonbbie_mail_campaign",{method:"POST",body:{
+   p_title:String(fd.get("title")).trim(),p_body:String(fd.get("body")).trim(),p_message_type:messageType,
+   p_audience_type:audienceType,p_user_ids:userIds,p_reward_code:String(fd.get("rewardCode")||"").trim()||null
+  }});
+  status.textContent="Berhasil dikirim ke "+(result.recipient_count||0)+" MoonBbies.";
+  status.className="message success";form.reset();$("#mailRecipientsWrap").hidden=true;await loadMailCenter();
+ }catch(err){status.textContent=err.message;status.className="message error";}
+ finally{button.disabled=false;}
+});
+$("#refreshMailCenter")?.addEventListener("click",loadMailCenter);
+
 const permissionCatalog=[
 ["dashboard.view","Dashboard","Melihat dashboard utama"],
 ["orders.view","Orders","Melihat daftar pesanan"],
@@ -388,6 +425,10 @@ const permissionCatalog=[
 ["members.view","MoonBbies","Melihat data MoonBbies"],
 ["members.manage","MoonBbies","Mengelola data member"],
 ["community.view","Community","Melihat kontribusi Community"],
+["mail.view","Mail Center","Melihat Mail Center"],
+["mail.send","Mail Center","Mengirim pengumuman dan pesan ke MoonBbies"],
+["mail.voucher.send","Mail Center","Mengirim voucher melalui Mail Center"],
+["mail.manage","Mail Center","Mengelola campaign dan template pesan"],
 ["community.moderate","Community","Menyetujui atau menolak kontribusi"],
 ["reports.view","Reports","Melihat rekapan dan laporan"],
 ["reports.export","Reports","Mengunduh laporan"],

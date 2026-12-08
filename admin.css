@@ -119,3 +119,9 @@ button.danger{background:#9f3d35;color:#fff;border:1px solid #9f3d35}button.dang
 .inventory-product .pill.orange{background:#fff2d9;color:#925b00}
 .inventory-product .pill.red{background:#fde8e7;color:#b42318}
 @media(max-width:700px){.inventory-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-actions{grid-template-columns:1fr 1fr}.inventory-actions .inventory-reason{grid-column:1/-1}.inventory-history-row{align-items:flex-start;flex-wrap:wrap}.inventory-history-row>small{width:100%}}
+
+.mail-campaign-form{display:grid;gap:13px;max-width:760px;margin:16px 0 28px;padding:18px;border:1px solid #eadfce;border-radius:16px;background:#fffaf3}
+.mail-campaign-form label{display:grid;gap:6px;color:#6b5746;font-weight:700}
+.mail-campaign-form input,.mail-campaign-form select,.mail-campaign-form textarea{width:100%;padding:11px 12px;border:1px solid #dfd1c0;border-radius:10px;background:#fff;color:#473528;font:inherit}
+.mail-campaign-form select[multiple]{min-height:150px}
+.mail-campaign-form small{font-weight:400;color:#8a7b6d}
