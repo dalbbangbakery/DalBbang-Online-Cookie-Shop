@@ -468,7 +468,7 @@ function discountNow(){if(!appliedPromo)return 0;const s=subtotalNow();return Ma
 function resetPromo(message="Kode promo dihapus karena keranjang berubah."){if(appliedPromo){appliedPromo=null;$("#promoFeedback").textContent=message;$("#promoFeedback").className="promo-feedback"}}
 function renderCart(){
   const entries=products.filter(p=>cart[p.id]);
-  $("#cartCount").textContent=cartCount();$("#floatingCartCount").textContent=cartCount();$("#floatingCart").hidden=entries.length===0;$("#cartEmpty").hidden=entries.length>0;
+  $("#cartCount").textContent=cartCount();$("#floatingCartCount").textContent=cartCount();$("#floatingCart").hidden=entries.length===0;$("#cartEmpty").hidden=entries.length>0;cartItemsEl.hidden=entries.length===0;
   cartItemsEl.innerHTML=entries.map(p=>`<div class="cart-item"><img src="./assets/products/${p.image}" alt=""><div class="cart-item-info"><b>${p.name}</b><small>${money(p.price)} / pcs</small><div class="qty-control"><button data-qty="${p.id}" data-change="-1" aria-label="Kurangi ${p.name}">−</button><span>${cart[p.id]}</span><button data-qty="${p.id}" data-change="1" aria-label="Tambah ${p.name}">＋</button></div></div><strong>${money(p.price*cart[p.id])}</strong></div>`).join("");
   const sub=subtotalNow(),disc=discountNow(),total=Math.max(0,sub-disc);$("#cartSubtotal").textContent=money(sub);$("#goCheckout").disabled=!entries.length;$("#checkoutSubtotal").textContent=money(sub);$("#discountAmount").textContent="−"+money(disc);$("#discountRow").hidden=!disc;$("#checkoutTotal").textContent=money(total);const potential=Math.floor(total/1000);const pointsNote=$("#moonPointsPotential");if(pointsNote)pointsNote.textContent=potential>0?`🌙 Potensi +${potential.toLocaleString("id-ID")} Moon Points. ${memberSession?"Poin akan masuk setelah pembayaran diverifikasi.":"Login MoonBbies untuk mengumpulkan poin setelah pembayaran diverifikasi."} Poin dihitung dari total setelah diskon.`:"🌙 Login MoonBbies untuk mulai mengumpulkan Moon Points dari pesananmu.";
 }
@@ -525,12 +525,17 @@ function minimumPickupTime(dateValue){
 function updatePickupTimeLimit(){
   if(!scheduledTimeInput||$("#fulfillmentType").value==="out_of_town")return;
   const date=$("#scheduledDate").value||todayLocal;
-  scheduledTimeInput.min=minimumPickupTime(date);
-  scheduledTimeInput.max="22:00";
-  const earliest=scheduledTimeInput.min;
+  const earliest=minimumPickupTime(date);
   const noMoreSlots=date===todayLocal&&earliest>"22:00";
+  scheduledTimeInput.querySelectorAll("option").forEach(option=>{
+    if(!option.value){option.disabled=false;return;}
+    const t=option.value;
+    option.disabled=t<earliest||t>"22:00";
+    option.hidden=option.disabled;
+  });
+  if(scheduledTimeInput.value&&(scheduledTimeInput.value<earliest||scheduledTimeInput.value>"22:00"))scheduledTimeInput.value="";
   if(noMoreSlots)scheduledTimeInput.setCustomValidity("Jam operasional hari ini sudah tidak memiliki slot yang memenuhi jeda 45 menit. Pilih tanggal berikutnya.");
-  else if(scheduledTimeInput.value&&(scheduledTimeInput.value<earliest||scheduledTimeInput.value>"22:00"))scheduledTimeInput.setCustomValidity("Pilih waktu antara 10.00 dan 22.00, minimal 45 menit dari sekarang.");
+  else if(!scheduledTimeInput.value)scheduledTimeInput.setCustomValidity("Pilih jam antara 10.00 dan 22.00.");
   else scheduledTimeInput.setCustomValidity("");
   const help=$("#pickupTimeHelp");
   if(help)help.textContent=noMoreSlots?"Slot hari ini sudah habis. Pilih tanggal berikutnya.":date===todayLocal

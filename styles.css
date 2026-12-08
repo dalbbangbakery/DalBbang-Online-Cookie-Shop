@@ -276,3 +276,23 @@ body.cart-scroll-locked{position:fixed!important;left:0;right:0;width:100%;overf
   .cart-panel{width:100vw!important;max-width:none!important;left:auto!important;right:0!important;}
   .cart-open .cart-panel{transform:translate3d(0,0,0)!important;}
 }
+
+/* DalBbang v3.2.2.1: product-card price/title collision fix */
+@media (max-width: 760px){
+  .product-title-row{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:7px!important}
+  .product-title-row h3{display:block!important;width:100%!important;max-width:100%!important;overflow-wrap:anywhere;line-height:1.12!important}
+  .product-title-row .product-price{position:static!important;display:inline-flex!important;flex:none!important;width:max-content!important;max-width:100%!important;margin:0!important;white-space:nowrap!important}
+}
+/* DalBbang v3.2.2.1: basket empty-state and footer layout */
+.cart-items[hidden],.cart-empty[hidden],.cart-foot[hidden],.checkout-form[hidden]{display:none!important}
+.cart-panel{min-height:0}
+.cart-head{flex:0 0 auto}
+.cart-items{flex:1 1 auto;min-height:0}
+.cart-empty{flex:1 1 auto;min-height:0}
+.cart-foot{flex:0 0 auto;width:100%;margin-top:auto;display:flex;flex-direction:column;gap:12px}
+.cart-foot>div{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cart-foot>div strong{white-space:nowrap}
+.cart-foot .checkout-button{flex:0 0 auto}
+.cart-foot .checkout-note{margin:0}
+.checkout-form{min-height:0;flex:1 1 auto}
+#scheduledTime{width:100%;min-height:48px;font:inherit;color:var(--brown);background:#fffdf9;border:1px solid var(--line);border-radius:14px;padding:12px}
