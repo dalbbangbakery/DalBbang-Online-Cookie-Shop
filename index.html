@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3.2.2.1">
+  <link rel="stylesheet" href="styles.css?v=3.2.3-hotfix1">
 </head>
 <body>
   <div class="announcement">A little happiness is baking for you ♡</div>
@@ -145,6 +145,7 @@
         <button type="button" data-account-tab="security">Security</button>
         <button type="button" data-account-tab="addresses">Addresses</button>
         <button type="button" data-account-tab="points">Moon Points</button>
+        <button type="button" data-account-tab="wishlist">My Wishlist</button>
       </div>
       <section class="member-account-panel" data-account-panel="orders">
         <h3>My Orders</h3><div id="memberOrders"><p>Memuat pesanan...</p></div>
@@ -185,6 +186,11 @@
       </section>
       <section class="member-account-panel" data-account-panel="points" hidden>
         <h3>Riwayat Moon Points</h3><div id="memberLedger" class="member-ledger"><p>Memuat riwayat...</p></div>
+      </section>
+      <section class="member-account-panel" data-account-panel="wishlist" hidden>
+        <h3>My Wishlist ♡</h3>
+        <p class="member-intro">Cookies yang kamu simpan, supaya gampang ditemukan lagi.</p>
+        <div id="memberWishlist" class="wishlist-list"><p>Memuat wishlist...</p></div>
       </section>
       <button type="button" class="member-logout" id="memberLogout">Keluar dari akun</button>
     </div>
@@ -230,6 +236,6 @@
     </form>
   </aside>
   <button class="floating-cart" id="floatingCart" aria-label="Buka keranjang">♡ <span>Basket</span><b id="floatingCartCount">0</b></button>
-  <script src="products.js?v=2.3.3"></script><script src="config.js?v=2.3.3"></script><script src="script.js?v=3.2.2.1"></script>
+  <script src="products.js?v=2.3.3"></script><script src="config.js?v=2.3.3"></script><script src="script.js?v=3.2.3-hotfix1"></script>
 </body>
 </html>

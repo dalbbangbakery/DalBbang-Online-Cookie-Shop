@@ -6,6 +6,7 @@ const escAdmin=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">
 const products=window.DALBBANG_PRODUCTS||[];
 const config=window.DALBBANG_CONFIG||{};
 let cart={}, activeFilter="all", appliedPromo=null, submittedOrder=null;
+let wishlistIds=new Set();
 const CHECKOUT_STORAGE_KEY="dalbbang_checkout_v24";
 // Keep a one-time compatibility path for carts saved by v2.1.
 const LEGACY_CHECKOUT_STORAGE_KEY="dalbbang_checkout_v22";
@@ -86,7 +87,54 @@ async function refreshMemberSession(){
   const refreshed=await memberAuthRequest("/auth/v1/token?grant_type=refresh_token",{refresh_token:memberSession.refresh_token});
   if(!refreshed.access_token)return false;saveMemberSession(refreshed);return true;
 }
-function clearMemberSession(){memberSession=null;try{localStorage.removeItem(MEMBER_SESSION_KEY)}catch(e){}$("#memberAuthView").hidden=false;$("#memberAccountView").hidden=true;$("#memberPhoneView").hidden=true;$("#memberRecoveryView").hidden=true;$("#memberResetView").hidden=true;$("#memberButtonLabel").textContent="Account / Login";}
+function clearMemberSession(){memberSession=null;wishlistIds=new Set();renderProducts();try{localStorage.removeItem(MEMBER_SESSION_KEY)}catch(e){}$("#memberAuthView").hidden=false;$("#memberAccountView").hidden=true;$("#memberPhoneView").hidden=true;$("#memberRecoveryView").hidden=true;$("#memberResetView").hidden=true;$("#memberButtonLabel").textContent="Account / Login";}
+
+async function loadMemberWishlist(){
+ const el=$("#memberWishlist");
+ if(!el||!memberSession?.user?.id)return;
+ el.innerHTML='<p class="member-intro">Memuat wishlist...</p>';
+ try{
+  const r=await memberApi("/rest/v1/moonbbie_wishlist?select=product_id&user_id=eq."+encodeURIComponent(memberSession.user.id)+"&order=created_at.desc");
+  const rows=await r.json().catch(()=>[]);
+  if(!r.ok)throw new Error(rows.message||"Wishlist belum dapat dimuat.");
+  wishlistIds=new Set(rows.map(x=>String(x.product_id)));
+  renderProducts();
+  const saved=products.filter(p=>wishlistIds.has(String(p.id)));
+  el.innerHTML=saved.length?saved.map(p=>`<article class="wishlist-item">
+    <img src="./assets/products/${encodeURIComponent(p.image)}" alt="${escAdmin(p.name)}" loading="lazy">
+    <div class="wishlist-item-info"><b>${escAdmin(p.name)}</b><small>${money(p.price)}</small><p>${escAdmin(p.desc||"")}</p>
+      <div class="wishlist-item-actions"><button type="button" class="add-button" data-wishlist-add="${escAdmin(String(p.id))}">Add to cart</button><button type="button" class="wishlist-remove" data-wishlist-remove="${escAdmin(String(p.id))}">Remove</button></div>
+    </div></article>`).join(""):'<div class="wishlist-empty"><span>♡</span><b>Wishlist kamu masih kosong</b><p>Simpan cookies favoritmu dengan menekan ikon hati pada produk.</p></div>';
+ }catch(e){
+  el.innerHTML=`<p class="member-intro">${escAdmin(e.message||"Wishlist belum dapat dimuat.")}</p>`;
+ }
+}
+async function toggleWishlist(productId){
+ if(!memberSession?.access_token){openMemberModal();setMemberMode("login");setMemberMessage("Login MoonBbie untuk menyimpan cookies ke Wishlist.");return;}
+ const id=String(productId),exists=wishlistIds.has(id);
+ try{
+  if(exists){
+   const r=await memberApi("/rest/v1/moonbbie_wishlist?user_id=eq."+encodeURIComponent(memberSession.user.id)+"&product_id=eq."+encodeURIComponent(id),{method:"DELETE",headers:{"Prefer":"return=minimal"}});
+   if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.message||"Tidak dapat menghapus dari Wishlist.");}
+   wishlistIds.delete(id);
+  }else{
+   const p=products.find(x=>String(x.id)===id);if(!p)throw new Error("Produk tidak ditemukan.");
+   const r=await memberApi("/rest/v1/moonbbie_wishlist",{method:"POST",headers:{"Prefer":"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({user_id:memberSession.user.id,product_id:id,product_name:p.name})});
+   if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.message||"Tidak dapat menyimpan ke Wishlist.");}
+   wishlistIds.add(id);
+  }
+  renderProducts();
+  if(document.querySelector('[data-account-panel="wishlist"]:not([hidden])'))await loadMemberWishlist();
+ }catch(e){alert(e.message||"Wishlist gagal diperbarui.");}
+}
+document.addEventListener("click",e=>{
+ const toggle=e.target.closest("[data-wishlist-toggle]");
+ if(toggle){e.preventDefault();toggleWishlist(toggle.dataset.wishlistToggle);return;}
+ const remove=e.target.closest("[data-wishlist-remove]");
+ if(remove){e.preventDefault();toggleWishlist(remove.dataset.wishlistRemove);return;}
+ const add=e.target.closest("[data-wishlist-add]");
+ if(add){e.preventDefault();changeQty(add.dataset.wishlistAdd,1);return;}
+});
 async function loadMemberAccount(){
   if(!memberSession?.access_token)return;
   const ensure=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/rest/v1/rpc/ensure_moonbbie_profile",{method:"POST",headers:memberHeaders(),body:JSON.stringify({p_display_name:memberSession.user?.user_metadata?.display_name||memberSession.user?.email?.split("@")[0]||"MoonBbie",p_phone_number:memberSession.user?.user_metadata?.phone_number||""})});
@@ -105,7 +153,7 @@ async function loadMemberAccount(){
   $("#memberLedger").innerHTML=ledgerRes.ok&&ledger.length?ledger.map(x=>`<div class="member-ledger-row"><span><b>+${Number(x.points).toLocaleString("id-ID")} MP</b><small>${x.order_code||"Pesanan"} · ${new Date(x.created_at).toLocaleDateString("id-ID")}</small></span><strong>${money(x.amount_basis)}</strong></div>`).join(""):'<p>Belum ada Moon Points. Selesaikan pembelian pertamamu untuk mulai mengumpulkan poin!</p>';
   $("#memberAuthView").hidden=true;$("#memberPhoneView").hidden=true;$("#memberRecoveryView").hidden=true;$("#memberResetView").hidden=true;$("#memberAccountView").hidden=false;$("#memberButtonLabel").textContent=profile.display_name||"My MoonBbies";
   const pf=$("#memberProfileForm");if(pf){pf.elements.displayName.value=profile.display_name||"";pf.elements.phoneNumber.value=profile.phone_number||"";pf.elements.email.value=memberSession.user?.email||"";pf.dataset.avatarUrl=profile.avatar_url||"";pf.dataset.avatarChoice=profile.avatar_choice||"";const preview=$("#memberAvatarPreview");if(preview){preview.innerHTML=profile.avatar_url?`<img src="${escAdmin(profile.avatar_url)}" alt="Foto profil">`:escAdmin(profile.avatar_choice||"🌙");}}
-  await Promise.all([loadMemberOrders(),loadMemberAddresses()]);
+  await Promise.all([loadMemberOrders(),loadMemberAddresses(),loadMemberWishlist()]);
 }
 
 document.addEventListener("click",e=>{
@@ -154,7 +202,7 @@ async function loadMemberAddresses(){
 function setMemberRecoveryView(view){
  ["memberAuthView","memberPhoneView","memberAccountView","memberRecoveryView","memberResetView"].forEach(id=>$("#"+id).hidden=id!==view);
 }
-document.querySelectorAll("[data-account-tab]").forEach(b=>b.addEventListener("click",()=>showMemberAccountTab(b.dataset.accountTab)));
+document.querySelectorAll("[data-account-tab]").forEach(b=>b.addEventListener("click",()=>{showMemberAccountTab(b.dataset.accountTab);if(b.dataset.accountTab==="wishlist")loadMemberWishlist();}));
 $("#memberForgotOpen")?.addEventListener("click",()=>{setMemberRecoveryView("memberRecoveryView");$("#memberRecoveryMessage").textContent="";});
 $("#memberRecoveryBack")?.addEventListener("click",()=>{setMemberRecoveryView("memberAuthView");setMemberMode("login");});
 $("#memberRecoveryForm")?.addEventListener("submit",async e=>{
@@ -459,7 +507,7 @@ function renderProducts(){
   grid.innerHTML=filtered.length?filtered.map(p=>{
     const qty=cart[p.id]||0;
     const soldOut=p.stock===0;const atLimit=Number.isInteger(p.stock)&&qty>=p.stock;
-    return `<article class="product-card" style="--product-accent:${p.color}"><div class="product-image-wrap"><img class="product-image" src="./assets/products/${p.image}" alt="${p.name}" loading="lazy">${p.tag?`<span class="product-tag">${p.tag}</span>`:""}</div><div class="product-info"><div class="product-title-row"><h3>${p.name}</h3><span class="product-price">${money(p.price)}</span></div><p>${p.desc}</p>${p.stock!==null&&p.stock!==undefined?`<small class="stock-note ${soldOut?"sold-out":""}">${soldOut?"Sold out":"Sisa stok: "+p.stock}</small>`:""}${qty?`<div class="product-qty"><button data-product-qty="${p.id}" data-change="-1" aria-label="Kurangi ${p.name}">−</button><b>${qty}</b><button data-product-qty="${p.id}" data-change="1" aria-label="Tambah ${p.name}" ${atLimit?"disabled":""}>＋</button></div>`:`<button class="add-button" data-add="${p.id}" ${soldOut?"disabled":""}><span>＋</span> ${soldOut?"Sold out":"Add to cart"}</button>`}</div></article>`;
+    return `<article class="product-card" style="--product-accent:${p.color}"><div class="product-image-wrap"><img class="product-image" src="./assets/products/${p.image}" alt="${p.name}" loading="lazy">${p.tag?`<span class="product-tag">${p.tag}</span>`:""}</div><div class="product-info"><div class="product-title-row"><h3>${p.name}</h3><span class="product-price">${money(p.price)}</span><button type="button" class="wishlist-toggle ${wishlistIds.has(String(p.id))?"is-saved":""}" data-wishlist-toggle="${p.id}" aria-label="${wishlistIds.has(String(p.id))?"Hapus dari":"Simpan ke"} wishlist" aria-pressed="${wishlistIds.has(String(p.id))}">${wishlistIds.has(String(p.id))?"♥":"♡"}</button></div><p>${p.desc}</p>${p.stock!==null&&p.stock!==undefined?`<small class="stock-note ${soldOut?"sold-out":""}">${soldOut?"Sold out":"Sisa stok: "+p.stock}</small>`:""}${qty?`<div class="product-qty"><button data-product-qty="${p.id}" data-change="-1" aria-label="Kurangi ${p.name}">−</button><b>${qty}</b><button data-product-qty="${p.id}" data-change="1" aria-label="Tambah ${p.name}" ${atLimit?"disabled":""}>＋</button></div>`:`<button class="add-button" data-add="${p.id}" ${soldOut?"disabled":""}><span>＋</span> ${soldOut?"Sold out":"Add to cart"}</button>`}</div></article>`;
   }).join(""):`<div class="no-results"><span>🍪</span><b>Cookies belum ketemu</b><p>Coba kata kunci atau filter harga lainnya.</p></div>`;
 }
 function cartCount(){return Object.values(cart).reduce((a,b)=>a+b,0)}
