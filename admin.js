@@ -11,7 +11,7 @@ async function loadCommandCenter(){
   const range=Number($("#ccSalesRange")?.value||7);
   const [orders,products]=await Promise.all([
    api("/rest/v1/orders?select=id,order_code,created_at,order_status,payment_status,total,items&order=created_at.desc&limit=500"),
-   api("/rest/v1/products?select=id,name,unit_price,stock,active&order=name.asc")
+   api("/rest/v1/products?select=id,name,unit_price,stock,active,low_stock_threshold&order=name.asc")
   ]);
   const verified=orders.filter(o=>o.payment_status==="verified");
   $("#ccOrders").textContent=orders.length.toLocaleString("id-ID");
@@ -24,7 +24,7 @@ async function loadCommandCenter(){
   verified.forEach(o=>{const d=new Date(o.created_at);const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;if(byDay.has(key))byDay.get(key).total+=Number(o.total||0)});
   const max=Math.max(1,...daily.map(x=>x.total));
   sales.innerHTML=`<div class="cc-chart cc-chart-range">${daily.map((x,i)=>`<div class="cc-bar-col"><div class="cc-bar-value">${x.total?rupiah(x.total):"—"}</div><div class="cc-bar-track"><div class="cc-bar" style="height:${Math.max(2,x.total/max*100)}%"></div></div><small>${range===7?x.date.toLocaleDateString("id-ID",{weekday:"short"}):i%Math.ceil(range/10)===0?x.date.toLocaleDateString("id-ID",{day:"2-digit",month:"short"}):""}</small></div>`).join("")}</div><p class="cc-period-note">Periode ${first.toLocaleDateString("id-ID")} – ${now.toLocaleDateString("id-ID")}. Data berdasarkan maksimal 500 pesanan terbaru.</p>`;
-  const low=products.filter(p=>p.active&&p.stock!==null&&Number.isFinite(Number(p.stock))&&Number(p.stock)<=5).sort((a,b)=>Number(a.stock)-Number(b.stock));
+  const low=products.filter(p=>p.active&&p.stock!==null&&Number.isFinite(Number(p.stock))&&Number(p.stock)<=Number(p.low_stock_threshold??5)).sort((a,b)=>Number(a.stock)-Number(b.stock));
   const out=low.filter(p=>Number(p.stock)<=0),critical=low.filter(p=>Number(p.stock)>0);
   alerts.innerHTML=low.length?`<div class="cc-alert-summary"><b>${out.length} habis</b><b>${critical.length} stok menipis</b></div>`+low.map(p=>`<div class="cc-list-row"><b>${recapEsc(p.name)}</b><span class="${Number(p.stock)<=0?"cc-danger":"cc-warning"}">${Number(p.stock)<=0?"Habis":`Sisa ${Number(p.stock)}`}</span></div>`).join(""):'<p class="muted">Tidak ada stok rendah. Mantap!</p>';
   const counts={};
@@ -36,7 +36,7 @@ async function loadCommandCenter(){
  }catch(e){[sales,alerts,tops,attention].forEach(el=>el.innerHTML=`<p class="message">${recapEsc(e.message)}</p>`);showMessage("Command Center gagal dimuat: "+e.message,"error");}
 }
 
-async function openDashboard(){if($("#staffNavOption"))$("#staffNavOption").hidden=adminProfile?.role!=="owner";$("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await loadModuleAccess();const permitted=adminProfile?.role==="owner"?["overview","orders","stock","vouchers","members","recap","community"]:Object.keys(modulePermissionMap).filter(k=>moduleAccess[k]);const first=permitted[0]||"overview";await Promise.all([moduleAccess.orders||adminProfile?.role==="owner"?loadOrders():Promise.resolve(),moduleAccess.stock||adminProfile?.role==="owner"?loadProducts():Promise.resolve(),moduleAccess.vouchers||adminProfile?.role==="owner"?loadVouchers():Promise.resolve(),moduleAccess.members||adminProfile?.role==="owner"?loadMembers():Promise.resolve()]);$("#managementSelect").value=first;switchManagementTab(first);}
+async function openDashboard(){if($("#staffNavOption"))$("#staffNavOption").hidden=adminProfile?.role!=="owner";$("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await loadModuleAccess();const permitted=adminProfile?.role==="owner"?["overview","orders","stock","vouchers","members","recap","community"]:Object.keys(modulePermissionMap).filter(k=>moduleAccess[k]);const first=permitted[0]||"overview";await Promise.all([moduleAccess.orders||adminProfile?.role==="owner"?loadOrders():Promise.resolve(),moduleAccess.stock||adminProfile?.role==="owner"?Promise.all([loadProducts(),loadInventoryHistory()]):Promise.resolve(),moduleAccess.vouchers||adminProfile?.role==="owner"?loadVouchers():Promise.resolve(),moduleAccess.members||adminProfile?.role==="owner"?loadMembers():Promise.resolve()]);$("#managementSelect").value=first;switchManagementTab(first);}
 function fmtDate(s){if(!s)return "—";return new Date(s).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})}
 function statusLabel(s){return ({pending_confirmation:"Menunggu konfirmasi",confirmed:"Dikonfirmasi",rejected:"Ditolak",completed:"Selesai",unpaid:"Belum dibayar",pending_verification:"Menunggu verifikasi",verified:"Terverifikasi"})[s]||s}
 async function canManageShipping(){
@@ -74,7 +74,45 @@ async function loadOrders(){
 }
 function shippingCarrierLabel(v){return ({jnt:"J&T Express",shopee:"Shopee Express"})[v]||v||"—";}
 function shippingStatusLabel(v){return ({pending_shipment:"Menunggu resi",ready_to_ship:"Siap dikirim",shipped:"Telah dikirim",in_transit:"Dalam perjalanan",out_for_delivery:"Sedang diantar",delivered:"Terkirim",failed:"Pengiriman bermasalah",returned:"Dikembalikan"})[v]||v||"Menunggu resi";}
-async function loadProducts(){const list=$("#productsList");list.innerHTML='<p class="muted">Memuat produk...</p>';try{const rows=await api("/rest/v1/products?select=id,name,unit_price,stock,active&order=name.asc");list.innerHTML=rows.map(p=>`<div class="product-row"><div><b>${p.name}</b><small>${money(p.unit_price)} · ${p.active?"Aktif":"Nonaktif"}</small></div><label><small>Stok (kosong = tak dibatasi)</small><input type="number" min="0" step="1" data-stock="${p.id}" value="${p.stock===null?"":p.stock}" placeholder="∞"></label><label><small>Status</small><select data-active="${p.id}"><option value="true" ${p.active?"selected":""}>Aktif</option><option value="false" ${!p.active?"selected":""}>Nonaktif</option></select></label><button data-save-product="${p.id}">Simpan</button></div>`).join("");}catch(e){list.innerHTML='<p class="message">'+e.message+'</p>';}}
+async function loadProducts(){
+ const list=$("#productsList");
+ list.innerHTML='<p class="muted">Memuat inventaris...</p>';
+ try{
+  const rows=await api("/rest/v1/products?select=id,name,unit_price,stock,active,low_stock_threshold&order=name.asc");
+  const canUpdate=adminProfile?.role==="owner"||await api("/rest/v1/rpc/has_dalbbang_permission",{method:"POST",body:{p_permission:"inventory.update"}})===true;
+  const tracked=rows.filter(p=>p.active&&p.stock!==null);
+  const low=tracked.filter(p=>Number(p.stock)>0&&Number(p.stock)<=Number(p.low_stock_threshold??5));
+  const out=tracked.filter(p=>Number(p.stock)<=0);
+  $("#inventorySummary").innerHTML=`<article><small>Produk aktif</small><b>${rows.filter(p=>p.active).length}</b></article><article><small>Total stok terpantau</small><b>${tracked.reduce((n,p)=>n+Number(p.stock||0),0)} pcs</b></article><article><small>Stok menipis</small><b>${low.length}</b></article><article><small>Stok habis</small><b>${out.length}</b></article>`;
+  list.innerHTML=rows.map(p=>{
+   const stock=p.stock===null?null:Number(p.stock);
+   const threshold=Number(p.low_stock_threshold??5);
+   const status=stock===null?"Belum dilacak":stock<=0?"Habis":stock<=threshold?"Menipis":"Aman";
+   const statusClass=stock===null?"muted":stock<=0?"red":stock<=threshold?"orange":"green";
+   return `<article class="product-row inventory-product" data-inventory-product="${escAdmin(p.id)}">
+    <div class="inventory-product-head"><div><b>${escAdmin(p.name)}</b><small>${money(p.unit_price)} · ${p.active?"Aktif":"Nonaktif"}</small></div><span class="pill ${statusClass}">${status}</span></div>
+    <div class="inventory-stats"><div><small>Stok tersedia</small><strong>${stock===null?"Tidak dibatasi":stock+" pcs"}</strong></div>
+    <label><small>Batas minimum</small><input type="number" min="0" step="1" data-threshold="${escAdmin(p.id)}" value="${threshold}" ${canUpdate?"":"disabled"}></label></div>
+    ${canUpdate?`<div class="inventory-actions">
+     <label><small>Jenis perubahan</small><select data-movement-type="${escAdmin(p.id)}"><option value="stock_in">Stok masuk</option><option value="stock_out">Stok keluar</option><option value="adjustment">Penyesuaian (+/-)</option></select></label>
+     <label><small>Jumlah</small><input type="number" step="1" data-movement-qty="${escAdmin(p.id)}" placeholder="Contoh: 10" required></label>
+     <label class="inventory-reason"><small>Alasan</small><input type="text" maxlength="180" data-movement-reason="${escAdmin(p.id)}" placeholder="Contoh: Produksi batch baru"></label>
+    </div>
+    <div class="inventory-footer"><button type="button" data-save-movement="${escAdmin(p.id)}">Simpan perubahan stok</button><button type="button" class="secondary" data-save-threshold="${escAdmin(p.id)}">Simpan batas minimum</button></div>`:""}
+   </article>`;
+  }).join("")||'<p class="muted">Belum ada produk.</p>';
+ }catch(e){list.innerHTML='<p class="message">'+escAdmin(e.message)+'</p>';}
+}
+
+async function loadInventoryHistory(){
+ const el=$("#inventoryHistoryList");if(!el)return;
+ el.innerHTML='<p class="muted">Memuat riwayat...</p>';
+ try{
+  const rows=await api("/rest/v1/inventory_movements?select=id,product_id,movement_type,quantity_delta,stock_before,stock_after,reason,reference_type,reference_id,created_by,created_at&order=created_at.desc&limit=100");
+  const labels={stock_in:"Stok masuk",stock_out:"Stok keluar",adjustment:"Penyesuaian",sale:"Pesanan"};
+  el.innerHTML=rows.length?`<div class="inventory-history">${rows.map(x=>`<article class="inventory-history-row"><div><b>${escAdmin(labels[x.movement_type]||x.movement_type)} · ${escAdmin(x.product_id)}</b><small>${escAdmin(x.reason||"—")} · ${new Date(x.created_at).toLocaleString("id-ID")}</small></div><strong class="${Number(x.quantity_delta)>0?"green":"red"}">${Number(x.quantity_delta)>0?"+":""}${x.quantity_delta} pcs</strong><small>${x.stock_before??"—"} → ${x.stock_after}</small></article>`).join("")}</div>`:'<p class="muted">Belum ada riwayat perubahan stok.</p>';
+ }catch(e){el.innerHTML='<p class="message">'+escAdmin(e.message)+'</p>';}
+}
 
 // Monthly business recap. Revenue is counted only for orders with verified payment.
 let recapRows=[],recapMonthKey="";
@@ -166,7 +204,7 @@ $("#recapMonth").value=currentMonthKey();
 $("#exportRecap").addEventListener("click",exportRecapCsv);
 
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;b.textContent="Memeriksa...";$("#loginMessage").textContent="";try{const d=new FormData(e.currentTarget);await signIn(d.get("email"),d.get("password"));await openDashboard()}catch(err){$("#loginMessage").textContent=err.message;signOut()}finally{b.disabled=false;b.textContent="Masuk ke dashboard"}});
-$("#logoutButton").addEventListener("click",signOut);$("#refreshOrders").addEventListener("click",loadOrders);$("#refreshProducts").addEventListener("click",loadProducts);$("#refreshVouchers").addEventListener("click",loadVouchers);$("#refreshMembers").addEventListener("click",loadMembers);$("#refreshCommunity").addEventListener("click",loadCommunityModeration);
+$("#logoutButton").addEventListener("click",signOut);$("#refreshOrders").addEventListener("click",loadOrders);$("#refreshProducts").addEventListener("click",()=>Promise.all([loadProducts(),loadInventoryHistory()]));$("#refreshInventoryHistory")?.addEventListener("click",loadInventoryHistory);$("#refreshVouchers").addEventListener("click",loadVouchers);$("#refreshMembers").addEventListener("click",loadMembers);$("#refreshCommunity").addEventListener("click",loadCommunityModeration);
 const modulePermissionMap={overview:"dashboard.view",orders:"orders.view",stock:"inventory.view",vouchers:"vouchers.view",members:"members.view",recap:"reports.view",community:"community.view"};
 let moduleAccess={};
 async function loadModuleAccess(){
@@ -202,7 +240,34 @@ $("#ordersList").addEventListener("click",async e=>{const b=e.target.closest("bu
  const result=await api("/rest/v1/rpc/admin_set_order_shipping",{method:"POST",body:{p_order_id:orderId,p_carrier:carrier,p_tracking_number:tracking}});
  showMessage(result?.message||"Nomor resi berhasil disimpan.","success");await loadOrders();
  }else if(b.dataset.confirm){const r=await api("/rest/v1/rpc/admin_confirm_order",{method:"POST",body:{p_order_id:Number(b.dataset.confirm)}});showMessage(r.message||"Pesanan dikonfirmasi.","success");await Promise.all([loadOrders(),loadProducts(),loadVouchers(),loadMembers()]);}else if(b.dataset.reject){await api("/rest/v1/orders?id=eq."+b.dataset.reject,{method:"PATCH",body:{order_status:"rejected"}});showMessage("Pesanan ditolak.");await loadOrders();}else if(b.dataset.payment){await api("/rest/v1/orders?id=eq."+b.dataset.payment,{method:"PATCH",body:{payment_status:b.dataset.value,payment_updated_at:new Date().toISOString()}});showMessage("Status pembayaran diperbarui.");await loadOrders();}else if(b.dataset.complete){await api("/rest/v1/orders?id=eq."+b.dataset.complete,{method:"PATCH",body:{order_status:"completed"}});showMessage("Pesanan ditandai selesai.");await loadOrders();}else if(b.dataset.archiveOrder){if(!confirm("Arsipkan pesanan ini? Data tidak dihapus permanen dan dapat dipulihkan."))return;await api("/rest/v1/orders?id=eq."+b.dataset.archiveOrder,{method:"PATCH",body:{archived_at:new Date().toISOString(),archived_by:user.id}});showMessage("Pesanan dipindahkan ke arsip.");await loadOrders();}else if(b.dataset.restoreOrder){await api("/rest/v1/orders?id=eq."+b.dataset.restoreOrder,{method:"PATCH",body:{archived_at:null,archived_by:null}});showMessage("Pesanan dipulihkan.");await loadOrders();}else if(b.dataset.deletePermanent){if(!showArchivedOrders)throw new Error("Buka tampilan arsip untuk menghapus pesanan.");if(adminProfile?.role!=="owner")throw new Error("Hanya Owner yang dapat menghapus pesanan permanen.");const code=b.dataset.code||("ID "+b.dataset.deletePermanent);if(!confirm("HAPUS PERMANEN "+code+"? Pesanan akan dihapus dari database dan tidak lagi masuk rekapan. Tindakan ini tidak dapat dibatalkan."))return;const result=await api("/rest/v1/rpc/owner_permanently_delete_archived_order",{method:"POST",body:{p_order_id:Number(b.dataset.deletePermanent)}});showMessage(result?.message||("Pesanan "+code+" berhasil dihapus permanen."),"success");await Promise.all([loadOrders(),loadRecap()]);}}catch(err){showMessage(err.message,"error");}finally{b.disabled=false;}});
-$("#productsList").addEventListener("click",async e=>{const b=e.target.closest("[data-save-product]");if(!b)return;const id=b.dataset.saveProduct;const stockInput=$(`[data-stock="${CSS.escape(id)}"]`);const activeInput=$(`[data-active="${CSS.escape(id)}"]`);const raw=stockInput.value.trim();if(raw!==""&&(!Number.isInteger(Number(raw))||Number(raw)<0)){showMessage("Stok harus angka bulat 0 atau lebih.","error");return;}b.disabled=true;try{await api("/rest/v1/products?id=eq."+encodeURIComponent(id),{method:"PATCH",body:{stock:raw===""?null:Number(raw),active:activeInput.value==="true",updated_at:new Date().toISOString()}});showMessage("Stok "+id+" berhasil diperbarui.","success");await loadProducts();}catch(err){showMessage(err.message,"error");}finally{b.disabled=false;}});
+$("#productsList").addEventListener("click",async e=>{
+ const movementButton=e.target.closest("[data-save-movement]");
+ const thresholdButton=e.target.closest("[data-save-threshold]");
+ if(!movementButton&&!thresholdButton)return;
+ const id=(movementButton||thresholdButton).dataset.saveMovement||(movementButton||thresholdButton).dataset.saveThreshold;
+ const button=movementButton||thresholdButton;
+ button.disabled=true;
+ try{
+  if(movementButton){
+   const type=$(`[data-movement-type="${CSS.escape(id)}"]`).value;
+   const raw=$(`[data-movement-qty="${CSS.escape(id)}"]`).value.trim();
+   const reason=$(`[data-movement-reason="${CSS.escape(id)}"]`).value.trim();
+   const qty=Number(raw);
+   if(!raw||!Number.isInteger(qty)||qty===0){throw new Error("Jumlah harus bilangan bulat dan tidak boleh nol.");}
+   if(type!=="adjustment"&&qty<1){throw new Error("Masukkan jumlah positif untuk stok masuk/keluar.");}
+   if(!reason){throw new Error("Alasan perubahan stok wajib diisi.");}
+   const result=await api("/rest/v1/rpc/admin_record_inventory_movement",{method:"POST",body:{p_product_id:id,p_movement_type:type,p_quantity:qty,p_reason:reason}});
+   showMessage(result.message||"Perubahan stok berhasil disimpan.","success");
+  }else{
+   const raw=$(`[data-threshold="${CSS.escape(id)}"]`).value.trim();
+   if(!raw||!Number.isInteger(Number(raw))||Number(raw)<0)throw new Error("Batas minimum harus angka bulat 0 atau lebih.");
+   await api("/rest/v1/rpc/admin_set_product_low_stock_threshold",{method:"POST",body:{p_product_id:id,p_threshold:Number(raw)}});
+   showMessage("Batas minimum stok berhasil diperbarui.","success");
+  }
+  await loadProducts();
+ }catch(err){showMessage(err.message,"error");}
+ finally{button.disabled=false;}
+});
 try{
   const saved=JSON.parse(sessionStorage.getItem("dalbbang_admin_session")||"null");
   const member=JSON.parse(localStorage.getItem("dalbbang_moonbbies_session")||"null");
