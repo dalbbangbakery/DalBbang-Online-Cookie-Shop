@@ -273,8 +273,10 @@ async function loadCheckoutSavedAddresses(){
   wrap.hidden=true;if(saveWrap)saveWrap.hidden=true;return;
  }
  try{
-  const rows=await memberApi("/rest/v1/moonbbie_addresses?select=id,label,recipient_name,phone_number,full_address,is_default&order=is_default.desc,created_at.desc");
-  if(!Array.isArray(rows))throw new Error("Alamat tersimpan tidak valid.");
+  const response=await memberApi("/rest/v1/moonbbie_addresses?select=id,label,recipient_name,phone_number,full_address,is_default&order=is_default.desc,created_at.desc");
+  const rows=await response.json().catch(()=>[]);
+  if(!response.ok)throw new Error(rows.message||rows.details||"Alamat tersimpan belum dapat dimuat.");
+  if(!Array.isArray(rows))throw new Error("Format alamat tersimpan tidak valid.");
   checkoutSavedAddresses=rows;
   wrap.hidden=!rows.length;
   if(saveWrap)saveWrap.hidden=false;
@@ -470,8 +472,25 @@ function renderCart(){
   cartItemsEl.innerHTML=entries.map(p=>`<div class="cart-item"><img src="./assets/products/${p.image}" alt=""><div class="cart-item-info"><b>${p.name}</b><small>${money(p.price)} / pcs</small><div class="qty-control"><button data-qty="${p.id}" data-change="-1" aria-label="Kurangi ${p.name}">−</button><span>${cart[p.id]}</span><button data-qty="${p.id}" data-change="1" aria-label="Tambah ${p.name}">＋</button></div></div><strong>${money(p.price*cart[p.id])}</strong></div>`).join("");
   const sub=subtotalNow(),disc=discountNow(),total=Math.max(0,sub-disc);$("#cartSubtotal").textContent=money(sub);$("#goCheckout").disabled=!entries.length;$("#checkoutSubtotal").textContent=money(sub);$("#discountAmount").textContent="−"+money(disc);$("#discountRow").hidden=!disc;$("#checkoutTotal").textContent=money(total);const potential=Math.floor(total/1000);const pointsNote=$("#moonPointsPotential");if(pointsNote)pointsNote.textContent=potential>0?`🌙 Potensi +${potential.toLocaleString("id-ID")} Moon Points. ${memberSession?"Poin akan masuk setelah pembayaran diverifikasi.":"Login MoonBbies untuk mengumpulkan poin setelah pembayaran diverifikasi."} Poin dihitung dari total setelah diskon.`:"🌙 Login MoonBbies untuk mulai mengumpulkan Moon Points dari pesananmu.";
 }
-function openCart(){body.classList.add("cart-open");$("#cartPanel").setAttribute("aria-hidden","false")}
-function closeCart(){body.classList.remove("cart-open");$("#cartPanel").setAttribute("aria-hidden","true")}
+let cartScrollY=0;
+function openCart(){
+ if(!body.classList.contains("cart-open")){
+  cartScrollY=window.scrollY||window.pageYOffset||0;
+  body.dataset.cartScrollY=String(cartScrollY);
+  body.classList.add("cart-open","cart-scroll-locked");
+  body.style.top=`-${cartScrollY}px`;
+ }
+ $("#cartPanel").setAttribute("aria-hidden","false");
+}
+function closeCart(){
+ if(body.classList.contains("cart-open")){
+  const y=Number(body.dataset.cartScrollY||cartScrollY||0);
+  body.classList.remove("cart-open","cart-scroll-locked");
+  body.style.top="";delete body.dataset.cartScrollY;
+  window.scrollTo(0,y);
+ }
+ $("#cartPanel").setAttribute("aria-hidden","true");
+}
 function setPromoFeedback(text,kind=""){const el=$("#promoFeedback");el.textContent=text;el.className="promo-feedback"+(kind?" "+kind:"")}
 function changeQty(id,delta){const p=products.find(x=>x.id===id);const next=(cart[id]||0)+delta;if(delta>0&&p&&Number.isInteger(p.stock)&&next>p.stock)return;cart[id]=next;if(cart[id]<=0)delete cart[id];resetPromo();renderProducts();renderCart();saveCheckoutState()}
 grid.addEventListener("click",e=>{const add=e.target.closest("[data-add]");if(add){changeQty(add.dataset.add,1);return}const qty=e.target.closest("[data-product-qty]");if(qty)changeQty(qty.dataset.productQty,Number(qty.dataset.change))});
@@ -480,7 +499,7 @@ $("#filters").addEventListener("click",e=>{const b=e.target.closest("[data-filte
 $("#productSearch").addEventListener("input",renderProducts);
 $("#cartOpen").addEventListener("click",openCart);$("#floatingCart").addEventListener("click",openCart);$("#cartClose").addEventListener("click",closeCart);$("#cartBackdrop").addEventListener("click",closeCart);
 $("#backToCookies").addEventListener("click",()=>{closeCart();$("#cookies").scrollIntoView({behavior:"smooth"})});
-$("#goCheckout").addEventListener("click",()=>{$("#cartItems").hidden=true;$("#cartEmpty").hidden=true;$("#cartFoot").hidden=true;$("#checkoutForm").hidden=false;$("#checkoutSubtotal").textContent=money(subtotalNow());$("#checkoutTotal").textContent=money(subtotalNow()-discountNow());loadCheckoutSavedAddresses();saveCheckoutState()});
+$("#goCheckout").addEventListener("click",()=>{$("#checkoutForm").scrollTop=0;$("#cartItems").hidden=true;$("#cartEmpty").hidden=true;$("#cartFoot").hidden=true;$("#checkoutForm").hidden=false;$("#checkoutSubtotal").textContent=money(subtotalNow());$("#checkoutTotal").textContent=money(subtotalNow()-discountNow());loadCheckoutSavedAddresses();saveCheckoutState()});
 $("#backCart").addEventListener("click",()=>{$("#checkoutForm").hidden=true;$("#cartItems").hidden=false;$("#cartEmpty").hidden=cartCount()>0;$("#cartFoot").hidden=false;saveCheckoutState()});
 $("#applyPromo").addEventListener("click",async()=>{const code=$("#promoInput").value.trim().toUpperCase();if(!code){setPromoFeedback("Masukkan kode promo terlebih dahulu.","error");return}if(!cartCount()){setPromoFeedback("Isi keranjang dulu sebelum memakai promo.","error");return}if(!supabaseReady()){setPromoFeedback("Promo belum aktif: database belum disambungkan. Admin perlu menyelesaikan setup Supabase.","error");return}const btn=$("#applyPromo");btn.disabled=true;btn.textContent="Checking…";try{const result=await rpc("preview_promo",{p_code:code,p_subtotal:subtotalNow()});if(!result.valid)throw new Error(result.message||"Kode promo tidak valid atau sudah tidak berlaku.");appliedPromo={code,discount_type:result.discount_type,discount_value:Number(result.discount_value)};setPromoFeedback(`${code} berhasil digunakan! Kamu hemat ${money(discountNow())}.`,"success");renderCart();saveCheckoutState()}catch(err){appliedPromo=null;setPromoFeedback(err.message||"Kode promo tidak dapat digunakan.","error");renderCart()}finally{btn.disabled=false;btn.textContent="Apply"}});
 $("#promoInput").addEventListener("input",()=>{if(appliedPromo){appliedPromo=null;renderCart()}saveCheckoutState()});
@@ -496,29 +515,33 @@ const todayLocal=localDateString(new Date());
 $("#scheduledDate").min=todayLocal;
 const scheduledTimeInput=$("#scheduledTime");
 function minimumPickupTime(dateValue){
-  const now=new Date();
   const targetDate=dateValue||$("#scheduledDate").value||todayLocal;
-  if(targetDate!==todayLocal)return "00:00";
-  const min=new Date(now.getTime()+45*60*1000);
-  min.setMinutes(Math.ceil(min.getMinutes()/15)*15,0,0);
-  return String(min.getHours()).padStart(2,"0")+":"+String(min.getMinutes()).padStart(2,"0");
+  if(targetDate!==todayLocal)return "10:00";
+  const min=new Date(Date.now()+45*60*1000);
+  min.setSeconds(0,0);min.setMinutes(Math.ceil(min.getMinutes()/15)*15);
+  const candidate=String(min.getHours()).padStart(2,"0")+":"+String(min.getMinutes()).padStart(2,"0");
+  return candidate<"10:00"?"10:00":candidate;
 }
 function updatePickupTimeLimit(){
   if(!scheduledTimeInput||$("#fulfillmentType").value==="out_of_town")return;
   const date=$("#scheduledDate").value||todayLocal;
   scheduledTimeInput.min=minimumPickupTime(date);
-  if(date===todayLocal && scheduledTimeInput.value && scheduledTimeInput.value<scheduledTimeInput.min){
-    scheduledTimeInput.setCustomValidity("Waktu pengambilan minimal 45 menit dari sekarang.");
-  }else scheduledTimeInput.setCustomValidity("");
+  scheduledTimeInput.max="22:00";
+  const earliest=scheduledTimeInput.min;
+  const noMoreSlots=date===todayLocal&&earliest>"22:00";
+  if(noMoreSlots)scheduledTimeInput.setCustomValidity("Jam operasional hari ini sudah tidak memiliki slot yang memenuhi jeda 45 menit. Pilih tanggal berikutnya.");
+  else if(scheduledTimeInput.value&&(scheduledTimeInput.value<earliest||scheduledTimeInput.value>"22:00"))scheduledTimeInput.setCustomValidity("Pilih waktu antara 10.00 dan 22.00, minimal 45 menit dari sekarang.");
+  else scheduledTimeInput.setCustomValidity("");
   const help=$("#pickupTimeHelp");
-  if(help)help.textContent=date===todayLocal
-    ?"Paling cepat "+scheduledTimeInput.min+". Pemesanan minimal 45 menit sebelum pengambilan; pilihan per 15 menit."
-    :"Pemesanan minimal 45 menit sebelum waktu pengambilan. Pilihan waktu tersedia setiap 15 menit.";
+  if(help)help.textContent=noMoreSlots?"Slot hari ini sudah habis. Pilih tanggal berikutnya.":date===todayLocal
+    ?"Jam operasional 10.00–22.00. Paling cepat "+earliest+"; minimal 45 menit sebelumnya, interval 15 menit."
+    :"Jam operasional 10.00–22.00. Pilihan setiap 15 menit; pemesanan minimal 45 menit sebelumnya.";
 }
 function validatePickupSchedule(){
   const date=$("#scheduledDate").value,time=scheduledTimeInput?.value;
   if(!date||!time)throw new Error("Pilih tanggal dan jam pengambilan.");
   if(date<todayLocal)throw new Error("Tanggal pengambilan tidak boleh di masa lalu.");
+  if(time<"10:00"||time>"22:00")throw new Error("Jam operasional DalBbang adalah 10.00–22.00.");
   if(date===todayLocal&&time<minimumPickupTime(date))throw new Error("Waktu pengambilan minimal 45 menit dari sekarang. Silakan pilih jam berikutnya.");
   const [hh,mm]=time.split(":").map(Number);
   if(!Number.isInteger(hh)||!Number.isInteger(mm)||mm%15!==0)throw new Error("Pilih jam pengambilan dengan interval 15 menit.");

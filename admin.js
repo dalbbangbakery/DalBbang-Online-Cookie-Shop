@@ -282,7 +282,7 @@ try{
   }
 }catch{}
 
-async function loadVouchers(){const list=$("#vouchersList");list.innerHTML='<p class="muted">Memuat voucher...</p>';try{let rows;try{rows=await api("/rest/v1/promos?select=*&deleted_at=is.null&order=created_at.desc&limit=100");}catch(primaryError){if(/deleted_at|column .* does not exist|schema cache/i.test(primaryError.message)){rows=await api("/rest/v1/promos?select=*&order=created_at.desc&limit=100");showMessage("Kolom arsip voucher belum tersedia. Voucher ditampilkan tanpa filter arsip; jalankan migration v2.3.3.","error");}else throw primaryError;}list.innerHTML=rows.length?rows.map(v=>`<article class="order-card"><div class="order-top"><div><b>${v.code}</b><div class="order-meta">${v.discount_type==="percent"?v.discount_value+"%":"Potongan "+money(v.discount_value)} · Kuota ${v.used_count}/${v.max_uses}<br>Minimum belanja ${money(v.min_subtotal)}<br>Berlaku: ${fmtDate(v.starts_at)} — ${v.expires_at?fmtDate(v.expires_at):"Tanpa tanggal akhir"}</div></div><span class="pill ${v.active?"green":"red"}">${v.active?"Aktif":"Nonaktif"}</span></div><div class="order-actions"><button data-toggle-voucher="${v.id}" data-active="${v.active}">${v.active?"Nonaktifkan":"Aktifkan"}</button>${!v.active?`<button data-delete-voucher="${v.id}" data-code="${v.code}">Hapus voucher</button>`:""}</div></article>`).join(""):'<p class="muted">Belum ada voucher.</p>';}catch(e){list.innerHTML='<p class="message">'+e.message+'</p>';}}
+async function loadVouchers(){const list=$("#vouchersList");list.innerHTML='<p class="muted">Memuat voucher...</p>';try{let rows;try{rows=await api("/rest/v1/promos?select=*&deleted_at=is.null&order=created_at.desc&limit=100");}catch(primaryError){if(/deleted_at|column .* does not exist|schema cache/i.test(primaryError.message)){rows=await api("/rest/v1/promos?select=*&order=created_at.desc&limit=100");showMessage("Kolom arsip voucher belum tersedia. Voucher ditampilkan tanpa filter arsip; jalankan migration v2.3.3.","error");}else throw primaryError;}list.innerHTML=rows.length?rows.map(v=>{const now=Date.now(),notStarted=v.starts_at&&new Date(v.starts_at).getTime()>now,expired=v.expires_at&&new Date(v.expires_at).getTime()<=now,quotaFull=Number(v.used_count||0)>=Number(v.max_uses||0),effective=!v.active?"Nonaktif":notStarted?"Belum mulai":expired?"Kedaluwarsa":quotaFull?"Kuota habis":"Aktif";const usable=effective==="Aktif";return `<article class="order-card"><div class="order-top"><div><b>${escAdmin(v.code)}</b><div class="order-meta">${v.discount_type==="percent"?v.discount_value+"%":"Potongan "+money(v.discount_value)} · Kuota ${v.used_count}/${v.max_uses}<br>Minimum belanja ${money(v.min_subtotal)}<br>Berlaku: ${fmtDate(v.starts_at)} — ${v.expires_at?fmtDate(v.expires_at):"Tanpa tanggal akhir"}</div></div><span class="pill ${usable?"green":"red"}">${effective}</span></div><div class="order-actions"><button data-toggle-voucher="${v.id}" data-active="${v.active}">${v.active?"Nonaktifkan":"Aktifkan"}</button>${!v.active?`<button data-delete-voucher="${v.id}" data-code="${escAdmin(v.code)}">Hapus voucher</button>`:""}</div></article>`}).join(""):'<p class="muted">Belum ada voucher.</p>';}catch(e){list.innerHTML='<p class="message">'+e.message+'</p>';}}
 
 let moonMemberRows=[];
 let moonPointsPermissions={view:false,adjust:false};
@@ -375,8 +375,19 @@ $("#communityModerationList").addEventListener("click",async e=>{
 // v2.9.1 Permission Foundation UI. Database RPC is authoritative.
 
 let mailMembersCache=[];
+async function loadMailVoucherOptions(){
+ const select=$("#mailRewardCode");if(!select)return;
+ try{
+  const now=new Date().toISOString();
+  const rows=await api("/rest/v1/promos?select=id,code,discount_type,discount_value,used_count,max_uses,min_subtotal,starts_at,expires_at,active&active=eq.true&starts_at=lte."+encodeURIComponent(now)+"&order=expires_at.asc.nullslast&limit=200");
+  const valid=rows.filter(v=>v.active===true&&Number(v.used_count||0)<Number(v.max_uses||0)&&(!v.starts_at||new Date(v.starts_at)<=new Date())&&(!v.expires_at||new Date(v.expires_at)>new Date()));
+  select.innerHTML='<option value="">Pilih voucher aktif</option>'+valid.map(v=>`<option value="${escAdmin(v.code)}">${escAdmin(v.code)} · ${v.discount_type==="percent"?Number(v.discount_value)+"%":"Rp"+Number(v.discount_value).toLocaleString("id-ID")} · kuota ${Number(v.used_count||0)}/${Number(v.max_uses||0)}</option>`).join("");
+  if(!valid.length)select.innerHTML='<option value="">Tidak ada voucher yang sedang berlaku</option>';
+ }catch(e){select.innerHTML='<option value="">Gagal memuat voucher: '+escAdmin(e.message)+'</option>';}
+}
 async function loadMailCenter(){
  const recipients=$("#mailRecipients"),history=$("#mailCampaignHistory");
+ await loadMailVoucherOptions();
  try{
   const canSend=adminProfile?.role==="owner" || await api("/rest/v1/rpc/has_dalbbang_permission",{method:"POST",body:{p_permission:"mail.send"}})===true;
   $("#mailCampaignForm").hidden=!canSend;
@@ -390,12 +401,13 @@ async function loadMailCenter(){
  }catch(e){history.innerHTML='<p class="message">'+escAdmin(e.message)+'</p>';}
 }
 $("#mailAudience")?.addEventListener("change",e=>{$("#mailRecipientsWrap").hidden=e.target.value!=="selected";});
+$("#mailCampaignForm select[name=messageType]")?.addEventListener("change",e=>{$("#mailVoucherWrap").hidden=e.target.value!=="voucher";});
 $("#mailCampaignForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const form=e.currentTarget,fd=new FormData(form),status=$("#mailCampaignStatus"),button=$("#sendMailCampaign");
  const messageType=String(fd.get("messageType")),audienceType=String(fd.get("audienceType"));
  const userIds=[...$("#mailRecipients").selectedOptions].map(x=>x.value);
  if(audienceType==="selected"&&!userIds.length){status.textContent="Pilih minimal satu MoonBbie.";return;}
- if(messageType==="voucher"&&!String(fd.get("rewardCode")||"").trim()){status.textContent="Masukkan kode voucher yang aktif.";return;}
+ if(messageType==="voucher"&&!String(fd.get("rewardCode")||"").trim()){status.textContent="Pilih voucher yang sedang aktif dan masih memiliki kuota.";return;}
  button.disabled=true;status.textContent="Mengirim pesan ke Mailbox...";
  try{
   const result=await api("/rest/v1/rpc/send_moonbbie_mail_campaign",{method:"POST",body:{

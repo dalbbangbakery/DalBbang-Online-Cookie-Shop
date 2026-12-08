@@ -246,3 +246,33 @@
 .guest-reminder-close{position:absolute;right:12px;top:8px;border:0;background:transparent;font-size:28px;color:#795b42;cursor:pointer}
 .guest-reminder-benefits{display:grid;gap:8px;text-align:left;background:#f5eadb;border-radius:13px;padding:14px;margin:14px 0;color:#62482f;font-size:.88rem}
 .guest-reminder-continue{display:block;width:100%;margin-top:10px;border:1px solid #d8c8b6;border-radius:999px;padding:12px;background:transparent;color:#62482f;font-weight:800;cursor:pointer}
+
+
+/* DalBbang v3.2.2: iOS Safari cart/checkout viewport and nested-scroll stability */
+html{scroll-behavior:auto;}
+body.cart-scroll-locked{position:fixed!important;left:0;right:0;width:100%;overflow:hidden!important;overscroll-behavior:none;}
+.cart-backdrop{touch-action:none;}
+.cart-panel{height:100vh;height:100dvh;max-height:100dvh;min-height:0;overflow:hidden;box-sizing:border-box;padding-bottom:calc(20px + env(safe-area-inset-bottom));}
+.cart-panel>*{min-height:0;}
+.cart-items,.checkout-form{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;}
+.checkout-form{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;}
+.checkout-form input,.checkout-form textarea,.checkout-form select{font-size:16px;}
+@media(max-width:600px){
+ .cart-panel{inset:0;width:100%;max-width:none;padding:calc(14px + env(safe-area-inset-top)) 17px calc(16px + env(safe-area-inset-bottom));border-radius:0;transform:translate3d(105%,0,0);transition:transform .24s ease;}
+ .cart-open .cart-panel{transform:translate3d(0,0,0);}
+ .cart-head{flex:0 0 auto;padding-bottom:10px;}
+ .checkout-form{padding:12px 2px calc(20px + env(safe-area-inset-bottom));}
+ .checkout-form textarea{min-height:76px;}
+ .payment-box,.promo-box{min-width:0;}
+ .payment-choice{min-width:0;}
+ .payment-choice span{min-width:0;overflow-wrap:anywhere;}
+}
+@supports (-webkit-touch-callout:none){
+ .cart-panel{height:-webkit-fill-available;height:100dvh;}
+ .checkout-form{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;}
+}
+/* iPhone Safari may retain a desktop layout viewport when desktop-site mode is active. */
+@media only screen and (max-device-width: 600px){
+  .cart-panel{width:100vw!important;max-width:none!important;left:auto!important;right:0!important;}
+  .cart-open .cart-panel{transform:translate3d(0,0,0)!important;}
+}

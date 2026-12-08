@@ -81,6 +81,7 @@ begin
   if v_type='voucher' and v_code is null then raise exception 'Masukkan kode voucher.'; end if;
   if v_code is not null then
     if not exists(select 1 from public.promos p where upper(p.code)=v_code and p.active=true
+      and (p.starts_at is null or p.starts_at<=now())
       and (p.expires_at is null or p.expires_at>now()) and p.used_count<p.max_uses) then
       raise exception 'Voucher tidak ditemukan, tidak aktif, kedaluwarsa, atau kuotanya habis.';
     end if;
