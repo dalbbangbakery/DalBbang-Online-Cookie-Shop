@@ -191,3 +191,31 @@
 .payment-choice{padding:10px 12px!important;margin:6px 0!important}
 #qrisPaymentDetails[hidden],#cashPaymentDetails[hidden]{display:none!important}
 @media(max-width:520px){.product-title-row{gap:5px}.product-title-row h3{font-size:18px}.product-title-row .product-price{font-size:11px;padding:5px 7px}}
+
+
+/* DalBbang v3.2.0 Customer Experience */
+.member-account-tabs{display:flex;gap:7px;overflow-x:auto;padding:8px 0 14px;margin:14px 0;border-bottom:1px solid #eadfce}
+.member-account-tabs button,.member-avatar-choices button{border:1px solid #eadfce;background:#fffaf3;color:#594638;border-radius:999px;padding:9px 13px;white-space:nowrap;cursor:pointer}
+.member-account-tabs button.active{background:#5b4031;color:#fff;border-color:#5b4031}
+.member-account-panel{padding:4px 0 12px}
+.member-settings-form{display:grid;gap:12px;margin:12px 0}
+.member-settings-form label{display:grid;gap:6px;font-size:.9rem;color:#594638}
+.member-settings-form input:not([type=checkbox]),.member-settings-form textarea{width:100%;border:1px solid #dfd1c0;border-radius:10px;padding:11px;background:#fffdf9;color:#392b23;font:inherit}
+.member-avatar-choices{display:flex;gap:9px}
+.member-avatar-choices button{font-size:1.25rem;width:45px;height:45px;padding:5px}
+.member-forgot-link{display:block;margin:8px auto;background:none;border:0;color:#8b6247;text-decoration:underline;cursor:pointer}
+.member-order-card,.member-address-card{border:1px solid #eadfce;background:#fffdf9;border-radius:13px;padding:13px;margin:10px 0}
+.member-order-card>div:first-child,.member-order-foot,.member-address-card>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.member-order-card small,.member-address-card small{display:block;color:#8a7b6d;font-size:.78rem}
+.member-order-card p,.member-address-card p{font-size:.88rem;color:#655448;line-height:1.5}
+.member-order-status{font-size:.72rem;border-radius:99px;background:#f4e8d8;color:#765337;padding:5px 9px;white-space:nowrap}
+.member-order-foot{font-size:.8rem;flex-wrap:wrap}
+.member-address-card button{margin:5px 8px 0 0;border:1px solid #dfd1c0;background:#fffaf3;border-radius:8px;padding:7px 11px;color:#594638}
+@media(max-width:520px){.member-account-tabs{margin-left:-4px;margin-right:-4px}.member-order-card>div:first-child{align-items:flex-start;flex-direction:column}.member-order-foot{align-items:flex-start;flex-direction:column}}
+
+.member-avatar-preview{width:76px;height:76px;border-radius:50%;background:#f4e8d8;display:grid;place-items:center;font-size:2rem;overflow:hidden;margin:4px auto 10px}
+.member-avatar-preview img{width:100%;height:100%;object-fit:cover}
+.member-order-timeline{display:flex;gap:5px;overflow-x:auto;margin:12px 0 4px}
+.member-order-timeline span{font-size:.66rem;white-space:nowrap;padding:5px 8px;border-radius:99px;background:#f1eee9;color:#94887d}
+.member-order-timeline span.done{background:#e6f1e7;color:#376343}
+.member-order-foot button{border:1px solid #dfd1c0;background:#fffaf3;border-radius:8px;padding:6px 10px;color:#594638}
