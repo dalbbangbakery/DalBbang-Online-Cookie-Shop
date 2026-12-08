@@ -219,3 +219,10 @@
 .member-order-timeline span{font-size:.66rem;white-space:nowrap;padding:5px 8px;border-radius:99px;background:#f1eee9;color:#94887d}
 .member-order-timeline span.done{background:#e6f1e7;color:#376343}
 .member-order-foot button{border:1px solid #dfd1c0;background:#fffaf3;border-radius:8px;padding:6px 10px;color:#594638}
+
+
+/* v3.2.0 hotfix: password visibility controls */
+.password-input-wrap{position:relative;display:block;width:100%}
+.password-input-wrap>input{width:100%;padding-right:54px!important}
+.password-visibility-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:9px;background:transparent;color:#6a4a31;font-size:20px;cursor:pointer;display:grid;place-items:center}
+.password-visibility-toggle:focus-visible{outline:2px solid #9b7044;outline-offset:2px}

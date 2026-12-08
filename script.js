@@ -106,6 +106,19 @@ async function loadMemberAccount(){
   await Promise.all([loadMemberOrders(),loadMemberAddresses()]);
 }
 
+document.addEventListener("click",e=>{
+ const button=e.target.closest("[data-toggle-password]");
+ if(!button)return;
+ const wrap=button.closest(".password-input-wrap");
+ const input=wrap?.querySelector("input");
+ if(!input)return;
+ const reveal=input.type==="password";
+ input.type=reveal?"text":"password";
+ button.setAttribute("aria-pressed",String(reveal));
+ button.setAttribute("aria-label",reveal?"Sembunyikan password":"Tampilkan password");
+ button.title=reveal?"Sembunyikan password":"Tampilkan password";
+ button.textContent=reveal?"⊘":"◉";
+});
 function memberApi(path,options={}){
  return fetch(config.supabaseUrl.replace(/\/$/,"")+path,{...options,headers:{...memberHeaders(),...(options.headers||{}),"Content-Type":"application/json"}});
 }
@@ -188,19 +201,19 @@ $("#memberProfileForm")?.addEventListener("submit",async e=>{
 });
 document.querySelectorAll("[data-avatar]").forEach(b=>b.addEventListener("click",()=>{const f=$("#memberProfileForm");f.dataset.avatarChoice=b.dataset.avatar;f.dataset.avatarUrl="";f.elements.avatarFile.value="";$("#memberAvatarPreview").textContent=b.dataset.avatar;$("#memberProfileMessage").textContent="Avatar dipilih. Klik Simpan Profil untuk menerapkan."; }));
 $("#memberPasswordForm")?.addEventListener("submit",async e=>{
- e.preventDefault();const f=new FormData(e.currentTarget),msg=$("#memberPasswordMessage"),email=memberSession?.user?.email;
+ e.preventDefault();const form=e.currentTarget;const f=new FormData(form),msg=$("#memberPasswordMessage"),email=memberSession?.user?.email;
  if(f.get("newPassword")!==f.get("confirmPassword")){msg.textContent="Konfirmasi password belum cocok.";return;}
  if(String(f.get("newPassword")).length<8){msg.textContent="Password minimal 8 karakter.";return;}
  try{
   await memberAuthRequest("/auth/v1/token?grant_type=password",{email,password:f.get("currentPassword")});
   const r=await memberApi("/auth/v1/user",{method:"PUT",body:JSON.stringify({password:f.get("newPassword")})});
   const d=await r.json();if(!r.ok)throw new Error(d.message||"Password belum dapat diubah.");
-  msg.textContent="Password berhasil diubah.";e.currentTarget.reset();
+  msg.textContent="Password berhasil diubah.";form.reset();
  }catch(err){msg.textContent=err.message||"Password saat ini tidak cocok.";}
 });
 $("#memberAddressForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const f=e.currentTarget,fd=new FormData(f),id=fd.get("addressId"),msg=$("#memberAddressMessage");
- const body={label:fd.get("label").trim(),recipient_name:fd.get("recipientName").trim(),phone_number:fd.get("phoneNumber").trim(),full_address:fd.get("fullAddress").trim(),is_default:fd.get("isDefault")==="on"};
+ const body={user_id:memberSession.user.id,label:fd.get("label").trim(),recipient_name:fd.get("recipientName").trim(),phone_number:fd.get("phoneNumber").trim(),full_address:fd.get("fullAddress").trim(),is_default:fd.get("isDefault")==="on"};
  try{
   const r=await memberApi("/rest/v1/moonbbie_addresses"+(id?"?id=eq."+encodeURIComponent(id):""),{method:id?"PATCH":"POST",headers:id?{"Prefer":"return=representation"}:{"Prefer":"return=representation"},body:JSON.stringify(body)});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||"Alamat belum berhasil disimpan.");
