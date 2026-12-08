@@ -226,3 +226,9 @@
 .password-input-wrap>input{width:100%;padding-right:54px!important}
 .password-visibility-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:9px;background:transparent;color:#6a4a31;font-size:20px;cursor:pointer;display:grid;place-items:center}
 .password-visibility-toggle:focus-visible{outline:2px solid #9b7044;outline-offset:2px}
+
+/* DalBbang v3.2.0 Hotfix 2: explicit password toggle visibility */
+.password-input-wrap{position:relative!important;display:block!important;width:100%!important}
+.password-input-wrap>input{display:block;width:100%;padding-right:58px!important;position:relative;z-index:1}
+.password-visibility-toggle{position:absolute!important;right:7px!important;top:50%!important;transform:translateY(-50%)!important;z-index:3!important;width:42px!important;height:42px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:0!important;border-radius:10px!important;background:#f7ead8!important;color:#5c3b05!important;font-size:21px!important;line-height:1!important;cursor:pointer!important;opacity:1!important;visibility:visible!important}
+.password-visibility-toggle:focus-visible{outline:2px solid #9b7044;outline-offset:2px}
