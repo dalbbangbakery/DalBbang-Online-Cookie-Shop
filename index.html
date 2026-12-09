@@ -86,11 +86,11 @@
             <small>MOON REWARD · AVAILABLE</small>
             <h3>Free Cookie</h3>
             <p>Choose one regular cookie of your choice, while stock lasts.</p>
-            <strong>150 Moon Points</strong>
+            <strong>200 Moon Points</strong>
           </div>
           <label class="moonshop-cookie-label" for="moonShopCookieSelect">Choose your cookie</label>
           <select id="moonShopCookieSelect" class="moonshop-cookie-select" aria-label="Pilih cookie untuk ditukar"><option value="">Memuat pilihan cookie...</option></select>
-          <button type="button" class="checkout-button" id="redeemMoonCookie">Redeem for 150 MP</button>
+          <button type="button" class="checkout-button" id="redeemMoonCookie">Redeem for 200 MP</button>
           <p id="moonShopMemberMessage" class="member-message" aria-live="polite"></p>
         </article>
         <aside class="home-moonshop-coming"><span>✦</span><b>More little treats</b><small>Coming Soon</small></aside>
@@ -162,6 +162,7 @@
     </div>
     <div id="memberAccountView" hidden>
       <div class="member-points-card"><small>MOONBBIES POINTS</small><strong id="memberPointsBalance">0 MP</strong><span id="memberWelcome">Welcome, MoonBbie!</span></div>
+      <div class="member-points-card" id="memberMembershipCard"><small>MOONBBIE MEMBERSHIP</small><strong id="memberMembershipLevel">New Moon</strong><span id="memberMembershipProgress">Your membership journey starts here.</span></div>
       <p class="member-intro">Kumpulkan Moon Points dari setiap transaksi terverifikasi, lalu tukarkan reward favoritmu di Moon Shop.</p>
       <div class="member-account-tabs" role="tablist" aria-label="Pengaturan akun">
         <button type="button" class="active" data-account-tab="orders">My Orders</button>
@@ -182,6 +183,7 @@
           <label>Nama lengkap<input name="displayName" maxlength="80" required></label>
           <label>Nomor WhatsApp<input name="phoneNumber" type="tel" maxlength="30" required></label>
           <label>Email (perubahan perlu verifikasi)<input name="email" type="email" autocomplete="email"></label>
+          <label>Tanggal lahir<input name="birthDate" type="date" max="2026-12-09"><small>Tanggal lahir hanya dapat diubah melalui persetujuan Owner setelah disimpan.</small></label>
           <label>Foto profil<input name="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
           <small>Atau pilih avatar DalBbang</small>
           <div class="member-avatar-choices"><button type="button" data-avatar="🌙">🌙</button><button type="button" data-avatar="🐻">🐻</button><button type="button" data-avatar="🍪">🍪</button><button type="button" data-avatar="⭐">⭐</button><button type="button" data-avatar="🐰">🐰</button></div>
