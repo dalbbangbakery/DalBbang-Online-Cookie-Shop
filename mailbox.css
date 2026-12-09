@@ -11,3 +11,24 @@
 .mailbox-embedded .announcement,.mailbox-embedded .site-header,.mailbox-embedded .footer{display:none!important}
 .mailbox-embedded .mailbox-wrap{padding-top:18px;max-width:100%;}
 .mailbox-embedded{background:#fffaf2}
+
+
+/* DalBbang v3.3.0 responsive mailbox refinements */
+.mailbox-wrap { width: min(100%, 1024px); min-width: 0; }
+.mailbox-section, .voucher-card, .message-card { min-width: 0; overflow-wrap: anywhere; }
+.mailbox-section input:not([type=checkbox]), .mailbox-section textarea, .mailbox-section select { width: 100%; max-width: 100%; min-width: 0; font-size: 16px; }
+.message-card .message-top { flex-wrap: wrap; align-items: flex-start; }
+.message-actions, .voucher-actions, .mailbox-bulk-actions { min-width: 0; }
+@media (max-width: 760px) {
+  .mailbox-wrap { padding: 30px 14px calc(54px + env(safe-area-inset-bottom, 0px)); }
+  .mailbox-hero { margin-bottom: 26px; }
+  .mailbox-hero h1 { font-size: clamp(38px, 10vw, 54px); }
+  .mailbox-section { padding: 16px; border-radius: 18px; }
+  .mailbox-heading { align-items: flex-start; flex-wrap: wrap; }
+  .mailbox-heading h2 { font-size: clamp(23px, 6vw, 29px); }
+  .mailbox-folder-tabs { overflow-x: auto; max-width: 100%; }
+  .mailbox-folder-tabs button, .mailbox-filters button, .mailbox-button { min-height: 42px; }
+  .mailbox-bulk-actions { align-items: stretch; }
+  .mailbox-bulk-actions label { flex-basis: 100%; }
+  .message-card .message-top { flex-direction: column; }
+}

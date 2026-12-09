@@ -418,18 +418,257 @@ body[data-route="profile"] .member-backdrop{display:none!important}
 @media(min-width:761px) and (max-width:1180px){.nav{gap:12px;font-size:12px}.brand{flex-basis:68px;width:68px}.brand img{width:66px}.management-link{padding:8px 10px;font-size:11px}.cart-button{padding:8px 10px;font-size:11px}}
 
 
-/* DalBbang v3.3.0 Customer Experience Revamp — alignment hotfix */
+/* ==========================================================
+   DalBbang v3.3.0 Responsive Optimization Patch
+   Android phones · iPhone/iOS Safari · tablets · desktop
+   CSS-only layout refinements; no business logic changes.
+   ========================================================== */
+:root { scroll-padding-top: 96px; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { max-width: 100%; overflow-x: hidden; }
+img, video, iframe { max-width: 100%; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button, .primary-button, .checkout-button, .add-button, .filter-chip { touch-action: manipulation; }
+.site-header { min-width: 0; }
+.site-header .brand { min-width: 0; }
+.site-header .nav { min-width: 0; }
+.nav > a, .nav > button { flex: 0 0 auto; }
+.member-modal, .member-modal * { min-width: 0; }
 .member-modal.member-page-mode > .eyebrow,
 .member-modal.member-page-mode > #memberTitle,
 .member-modal.member-page-mode > .member-intro {
-  text-align: center;
+  width: min(100%, 900px);
   margin-left: auto;
   margin-right: auto;
+  text-align: center;
 }
-.member-modal.member-page-mode > .eyebrow {
-  width: 100%;
+.member-modal.member-page-mode > .eyebrow { text-align: center; }
+.member-modal.member-page-mode > #memberTitle { text-wrap: balance; }
+.membership-dashboard-card, .membership-benefits-grid > div,
+.member-points-card, .member-order-card, .member-settings-card { min-width: 0; }
+.membership-progress-meta, .membership-progress-foot,
+.membership-next-tier, .membership-benefits-grid li { overflow-wrap: anywhere; }
+.member-inbox-frame { min-width: 0; max-width: 100%; }
+
+/* Compact desktop / tablet navigation. The existing menu toggle is reused. */
+@media (min-width: 761px) and (max-width: 1080px) {
+  .site-header {
+    min-height: 76px;
+    height: auto;
+    padding: 7px clamp(16px, 3vw, 30px);
+    gap: 14px;
+  }
+  .site-header .brand { flex: 0 0 72px; width: 72px; height: 66px; }
+  .site-header .brand img { width: 68px; height: 66px; }
+  .menu-toggle {
+    display: inline-flex;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e5d5bf;
+    border-radius: 14px;
+    background: #fffaf2;
+    font-size: 24px;
+    cursor: pointer;
+  }
+  .site-header .nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 16px clamp(18px, 4vw, 36px) 22px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    background: rgba(254,244,232,.98);
+    border-bottom: 1px solid var(--line, #eadfce);
+    box-shadow: 0 14px 24px rgba(65,43,16,.12);
+    max-height: calc(100svh - 76px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .site-header .nav.nav-open { display: flex; }
+  .site-header .nav > a,
+  .site-header .nav > button {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    white-space: normal;
+  }
+  .site-header .nav .cart-button { justify-content: flex-start; align-self: stretch; }
+  .site-header .nav .management-link,
+  .site-header .nav .member-button,
+  .site-header .nav .nav-feature-link { align-self: stretch; }
 }
-.member-modal.member-page-mode > #memberTitle,
-.member-modal.member-page-mode > .member-intro {
-  width: min(100%, 900px);
+
+/* Tablet layouts: avoid cramped two-column content and fixed-width overflow. */
+@media (min-width: 761px) and (max-width: 1080px) {
+  .hero { padding-left: clamp(28px, 5vw, 60px); padding-right: clamp(28px, 5vw, 60px); gap: 18px; }
+  .hero h1 { font-size: clamp(48px, 6vw, 66px); }
+  .section-wrap { padding-left: clamp(28px, 5vw, 60px); padding-right: clamp(28px, 5vw, 60px); }
+  .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-community-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .membership-benefits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .member-modal.member-page-mode { padding-left: clamp(20px, 4vw, 48px); padding-right: clamp(20px, 4vw, 48px); }
+}
+
+/* Phones: Android Chrome and iOS Safari. */
+@media (max-width: 760px) {
+  :root { scroll-padding-top: 78px; }
+  .announcement { padding-top: calc(9px + env(safe-area-inset-top, 0px)); }
+  .site-header {
+    min-height: 70px;
+    height: auto;
+    padding: 5px 14px;
+    gap: 10px;
+  }
+  .site-header .brand { flex: 0 0 66px; width: 66px; height: 62px; }
+  .site-header .brand img { width: 64px; height: 62px; object-position: center; }
+  .menu-toggle {
+    display: inline-flex;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e5d5bf;
+    border-radius: 13px;
+    background: #fffaf2;
+    font-size: 23px;
+    cursor: pointer;
+  }
+  .site-header .nav {
+    top: 100%;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-height: calc(100svh - 70px - env(safe-area-inset-top, 0px));
+    padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    gap: 5px;
+    overscroll-behavior: contain;
+  }
+  .site-header .nav > a,
+  .site-header .nav > button {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: 12px;
+    font-size: 14px;
+    white-space: normal;
+  }
+  .site-header .nav .cart-button { align-self: stretch; justify-content: flex-start; }
+  .nav-feature-link { align-self: stretch; }
+  .hero { grid-template-columns: minmax(0,1fr); padding: 42px 20px 30px; gap: 4px; }
+  .hero h1 { font-size: clamp(43px, 11vw, 58px); }
+  .hero-text { max-width: 100%; font-size: 15px; }
+  .hero-art { width: 100%; max-width: 440px; height: clamp(260px, 76vw, 340px); margin: 8px auto 0; }
+  .sunburst { width: min(68vw, 260px); height: min(68vw, 260px); }
+  .mascot-card { width: 52%; max-width: 185px; }
+  .hello-tag { font-size: 13px; padding: 9px 13px; }
+  .trust-strip { gap: 9px 13px; flex-wrap: wrap; font-size: 13px; padding: 15px 12px; }
+  .section-wrap { padding: 54px 17px; }
+  .section-heading { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-bottom: 24px; }
+  .section-heading h2 { font-size: clamp(38px, 9vw, 48px); }
+  .section-heading > p { margin: 0; }
+  .catalog-tools { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .search-box { width: 100%; min-width: 0; min-height: 46px; }
+  .filter-row { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+  .filter-chip { flex: 0 0 auto; min-height: 40px; }
+  .catalog-meta { display: flex; flex-wrap: wrap; gap: 5px 12px; }
+  .product-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 11px; }
+  .product-card { min-width: 0; }
+  .product-info { padding: 11px 10px; }
+  .product-info h3 { font-size: clamp(15px, 4.5vw, 18px); overflow-wrap: anywhere; }
+  .product-info p { font-size: 11px; min-height: 0; }
+  .product-title-row { flex-wrap: wrap; }
+  .product-price { max-width: 100%; }
+  .add-button, .checkout-button, .primary-button { min-height: 44px; }
+  .coming-soon-row { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+  .coming-card { min-width: 0; padding: 11px; }
+  .home-community-section, .home-moonshop-section { padding: 42px 16px; }
+  .home-community-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 11px; }
+  .home-community-card { min-width: 0; }
+  .home-community-card img { width: 100%; height: 145px; object-fit: cover; }
+  .home-moonshop-content { grid-template-columns: minmax(0,1fr); }
+  .home-moonshop-reward { grid-template-columns: 66px minmax(0,1fr); gap: 12px; }
+  .home-moonshop-cookie { font-size: 34px; }
+  .home-moonshop-reward > * { min-width: 0; }
+  .story-section { padding: 48px 20px; }
+  .story-inner { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .story-section h2 { font-size: clamp(39px, 9vw, 47px); }
+  .footer { padding: 34px 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
+  .member-modal.member-page-mode {
+    inset: 70px 0 0;
+    width: 100%;
+    height: calc(100svh - 70px);
+    max-height: none;
+    padding: 18px 14px calc(34px + env(safe-area-inset-bottom, 0px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .member-modal.member-page-mode > #memberAuthView,
+  .member-modal.member-page-mode > #memberPhoneView,
+  .member-modal.member-page-mode > #memberRecoveryView,
+  .member-modal.member-page-mode > #memberResetView { width: 100%; max-width: 520px; }
+  .member-modal.member-page-mode > #memberTitle { font-size: clamp(32px, 8.5vw, 44px); line-height: 1.08; }
+  .member-modal.member-page-mode > .member-intro { font-size: 14px; line-height: 1.65; }
+  .member-modal.member-page-mode .member-close { position: sticky; top: 2px; }
+  .member-modal.member-page-mode .member-account-tabs { top: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .member-account-tabs button { min-height: 42px; }
+  .membership-dashboard-card { padding: 16px; }
+  .membership-current-row { gap: 11px; }
+  .membership-current-row strong { font-size: clamp(24px, 7vw, 32px); }
+  .membership-moon-emblem { width: 54px; height: 54px; font-size: 34px; }
+  .membership-benefits-grid { grid-template-columns: minmax(0,1fr); }
+  .member-inbox-frame { height: min(76svh, 760px); min-height: 480px; }
+  .member-order-card, .member-settings-card, .member-points-card { max-width: 100%; }
+  .member-settings-form input:not([type=checkbox]),
+  .member-settings-form textarea,
+  .member-modal input:not([type=checkbox]),
+  .member-modal select,
+  .member-modal textarea { font-size: 16px; }
+}
+
+@media (max-width: 480px) {
+  .home-community-grid { grid-template-columns: minmax(0,1fr); }
+  .home-community-card img { height: 205px; }
+  .coming-soon-row { grid-template-columns: minmax(0,1fr); }
+  .membership-dashboard-head { align-items: flex-start; flex-wrap: wrap; }
+  .membership-current-pill { max-width: 100%; }
+  .home-moonshop-reward { grid-template-columns: 54px minmax(0,1fr); padding: 13px; }
+  .home-moonshop-cookie { font-size: 29px; }
+  .member-modal.member-page-mode { padding-left: 12px; padding-right: 12px; }
+  .member-modal.member-page-mode .member-account-tabs { gap: 6px; }
+  .member-account-tabs button { padding: 9px 11px; font-size: 12px; }
+}
+
+@media (max-width: 360px) {
+  .product-grid { grid-template-columns: minmax(0,1fr); }
+  .home-community-grid { grid-template-columns: minmax(0,1fr); }
+  .site-header { padding-left: 10px; padding-right: 10px; }
+  .hero { padding-left: 16px; padding-right: 16px; }
+}
+
+/* Short landscape phones: keep the profile and cart usable above the fold. */
+@media (max-width: 900px) and (orientation: landscape) {
+  .hero { padding-top: 28px; }
+  .hero-art { height: 240px; }
+  .member-modal.member-page-mode { padding-top: 14px; }
+  .member-inbox-frame { height: 68svh; min-height: 360px; }
+}
+
+/* iOS safe-area support for full-screen drawers and bottom content. */
+@supports (padding: max(0px)) {
+  .cart-panel { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  .member-modal.member-page-mode { padding-bottom: max(34px, env(safe-area-inset-bottom)); }
 }
