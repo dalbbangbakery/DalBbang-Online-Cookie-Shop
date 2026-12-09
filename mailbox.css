@@ -6,3 +6,8 @@
 .mailbox-folder-tabs{display:flex;gap:8px;margin:10px 0 14px}.mailbox-folder-tabs button{border:1px solid #e6d8c8;background:#fffaf3;color:#70563f;border-radius:999px;padding:9px 16px;font:inherit;font-weight:900;cursor:pointer}.mailbox-folder-tabs button.active{background:#5b3b05;color:#fff;border-color:#5b3b05}.mailbox-bulk-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:8px 0 15px;font-size:.85rem}.mailbox-bulk-actions label{display:flex;align-items:center;gap:6px;margin-right:auto}.mailbox-button.danger{background:#a7443d;color:white}.message-select{display:inline-flex;margin-bottom:6px}.message-actions{display:flex;gap:7px;flex-wrap:wrap}
 
 .mailbox-retention-note{margin:0 0 12px;color:#887d6b;font-size:.8rem;line-height:1.5}
+
+/* Embedded inside My Profile > My Inbox */
+.mailbox-embedded .announcement,.mailbox-embedded .site-header,.mailbox-embedded .footer{display:none!important}
+.mailbox-embedded .mailbox-wrap{padding-top:18px;max-width:100%;}
+.mailbox-embedded{background:#fffaf2}

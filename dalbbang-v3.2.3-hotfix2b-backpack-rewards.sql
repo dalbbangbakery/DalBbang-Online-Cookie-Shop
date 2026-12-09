@@ -9,7 +9,7 @@ alter table public.moonbbie_point_redemptions
   add column if not exists used_order_code text,
   add column if not exists used_at timestamptz;
 
--- Existing 500 MP redemptions remain intact. New redemptions cost 150 MP.
+-- Existing 500 MP redemptions remain intact. New redemptions cost 200 MP.
 do $$
 declare c record;
 begin
@@ -23,7 +23,7 @@ begin
   end loop;
 end $$;
 alter table public.moonbbie_point_redemptions
-  alter column points_spent set default 150;
+  alter column points_spent set default 200;
 alter table public.moonbbie_point_redemptions
   add constraint moonbbie_point_redemptions_points_spent_positive check(points_spent>0),
   add constraint moonbbie_point_redemptions_status_check check(status in ('pending','approved','fulfilled','rejected','used'));
@@ -51,15 +51,15 @@ begin
   if not found then raise exception 'Cookie yang dipilih sedang tidak tersedia.'; end if;
   select points_balance into v_balance from public.moonbbie_profiles where user_id=auth.uid() for update;
   if not found then raise exception 'Profil MoonBbies tidak ditemukan.'; end if;
-  if v_balance<150 then raise exception 'Moon Points belum cukup. Kamu membutuhkan 150 MP.'; end if;
+  if v_balance<200 then raise exception 'Moon Points belum cukup. Kamu membutuhkan 200 MP.'; end if;
 
   update public.moonbbie_profiles
-     set points_balance=points_balance-150,updated_at=now()
+     set points_balance=points_balance-200,updated_at=now()
    where user_id=auth.uid();
   insert into public.moonbbie_point_redemptions(
     user_id,reward_key,reward_name,points_spent,status,selected_product_id,selected_product_name
   ) values(
-    auth.uid(),'free_cookie','Free Cookie',150,'pending',v_product.id,v_product.name
+    auth.uid(),'free_cookie','Free Cookie',200,'pending',v_product.id,v_product.name
   ) returning id into v_id;
 
   insert into public.moonbbie_mailbox_messages(user_id,message_type,title,body,event_key)
@@ -68,8 +68,8 @@ begin
     'moonshop-redemption:'||v_id)
   on conflict do nothing;
 
-  return jsonb_build_object('success',true,'redemption_id',v_id,'points_spent',150,
-    'selected_product_id',v_product.id,'selected_product_name',v_product.name,'balance_after',v_balance-150);
+  return jsonb_build_object('success',true,'redemption_id',v_id,'points_spent',200,
+    'selected_product_id',v_product.id,'selected_product_name',v_product.name,'balance_after',v_balance-200);
 end;
 $$;
 revoke all on function public.redeem_moonbbie_free_cookie(text) from public;

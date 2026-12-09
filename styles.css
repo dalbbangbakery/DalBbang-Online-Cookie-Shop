@@ -372,3 +372,47 @@ body.cart-scroll-locked{position:fixed!important;left:0;right:0;width:100%;overf
 .backpack-empty b{color:var(--ink)}
 .checkout-reward-note{padding:10px 12px;margin:8px 0;border-radius:10px;background:#f4ead8;color:#76501c;font-size:13px;line-height:1.5}
 @media(max-width:520px){.backpack-reward-card{grid-template-columns:58px minmax(0,1fr);padding:12px}.backpack-reward-icon{font-size:28px}.backpack-reward-copy .checkout-button{width:100%;max-width:none}.home-moonshop-reward>.checkout-button{width:100%}}
+
+
+/* DalBbang v3.3.0 Customer Experience Revamp */
+.nav-feature-link{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:999px;background:#f4e8d5;border:1px solid #e5d2b2;color:#65420e;font-weight:900}
+body:not([data-route="moon-shop"]) #moon-shop{display:none!important}
+body[data-route="moon-shop"] main>section:not(#moon-shop),body[data-route="moon-shop"] footer{display:none!important}
+body[data-route="moon-shop"] #moon-shop{display:block!important;min-height:calc(100vh - 90px);padding-top:48px}
+body[data-route="profile"] main,body[data-route="profile"] footer{display:none!important}
+body[data-route="profile"] .member-backdrop{display:none!important}
+.member-modal.member-page-mode{display:block!important;position:fixed;inset:88px 0 0;z-index:9;transform:none;left:0;top:0;width:100%;max-width:none;max-height:none;height:calc(100dvh - 88px);overflow:auto;border:0;border-top:1px solid #eadfce;border-radius:0;padding:clamp(22px,4vw,54px) clamp(18px,7vw,100px) 60px;box-shadow:none;background:#fffaf2}
+.member-modal.member-page-mode[hidden]{display:none!important}
+.member-modal.member-page-mode> #memberAccountView{max-width:1120px;margin:0 auto}
+.member-modal.member-page-mode> #memberAuthView,.member-modal.member-page-mode> #memberPhoneView,.member-modal.member-page-mode> #memberRecoveryView,.member-modal.member-page-mode> #memberResetView{max-width:520px;margin:24px auto}
+.member-modal.member-page-mode>.eyebrow,.member-modal.member-page-mode>h2,.member-modal.member-page-mode>.member-intro{max-width:1120px;margin-left:auto;margin-right:auto}
+.member-modal.member-page-mode>h2{font-size:clamp(34px,5vw,54px)}
+.member-modal.member-page-mode .member-close{position:sticky;float:right;top:0;right:0;z-index:3;background:#fffaf2;border:1px solid #eadfce;border-radius:50%;width:42px;height:42px;line-height:1}
+.profile-page-back{display:none;color:#8a704a;font-size:13px;font-weight:800;margin-bottom:12px}
+.member-modal.member-page-mode .profile-page-back{display:inline-block}
+.member-modal.member-page-mode .member-points-card{margin:18px 0}
+.member-modal.member-page-mode .member-account-tabs{position:sticky;top:0;z-index:2;background:#fffaf2;padding:12px 0;flex-wrap:nowrap}
+.membership-dashboard-card{padding:24px;border:1px solid #e5d7c1;border-radius:24px;background:linear-gradient(135deg,#f4f0e8 0%,#fff8ed 55%,#f4ead8 100%);color:#5c3b05;margin:20px 0 28px;box-shadow:0 12px 32px #5c3b050d}
+.membership-dashboard-head,.membership-progress-meta,.membership-progress-foot{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.membership-dashboard-head small,.membership-next-tier small,.membership-benefits-grid>div>small{font-size:10px;letter-spacing:.16em;font-weight:900;color:#92774d}
+.membership-dashboard-head h2{font:clamp(24px,3vw,34px) Jua,sans-serif;margin:5px 0 0}
+.membership-current-pill{font-size:10px;font-weight:900;letter-spacing:.1em;border:1px solid #d9c39c;border-radius:999px;padding:7px 10px;background:#fffaf1}
+.membership-current-row{display:flex;align-items:center;gap:16px;margin:22px 0}
+.membership-moon-emblem{width:66px;height:66px;display:grid;place-items:center;border-radius:20px;background:#e9dfca;color:#87612b;font:42px Jua,sans-serif;flex:0 0 auto}
+.membership-current-row>div:last-child{display:grid;gap:4px}
+.membership-current-row strong{font:32px Jua,sans-serif}
+.membership-current-row span{font-size:13px;color:#8a7a62}
+.membership-progress-meta{font-size:13px;margin-bottom:9px}.membership-progress-meta strong{font-size:16px}
+.membership-progress-track{height:13px;background:#e5dccd;border-radius:999px;overflow:hidden}
+.membership-progress-track span{display:block;height:100%;width:0;background:linear-gradient(90deg,#b99a66,#6f4c1e);border-radius:inherit;transition:width .35s ease}
+.membership-progress-foot{font-size:11px;color:#88785f;margin-top:7px}
+.membership-next-tier{display:grid;gap:5px;padding:16px 18px;margin-top:20px;border-radius:17px;background:#fffaf1;border:1px solid #eadcc6}
+.membership-next-tier strong{font:25px Jua,sans-serif}.membership-next-tier b{font-size:17px;color:#9a6a24}.membership-next-tier p{margin:0;color:#88785f;font-size:12px}
+.membership-benefits-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.membership-benefits-grid>div{background:#fffaf1;border:1px solid #eadcc6;border-radius:16px;padding:14px}
+.membership-benefits-grid ul{margin:9px 0 0;padding-left:18px;color:#74634a;font-size:12px;line-height:1.7}
+.membership-data-note{font-size:11px;line-height:1.6;color:#8b7b64;margin:14px 0 0}
+.member-inbox-frame{display:block;width:100%;height:1050px;border:1px solid #eadfce;border-radius:18px;background:#fffaf2}
+@media(max-width:760px){.site-header .nav{max-height:calc(100dvh - 70px);overflow-y:auto}.nav-feature-link{align-self:flex-start}.member-modal.member-page-mode{inset:70px 0 0;height:calc(100dvh - 70px);padding:20px 16px 40px}.membership-dashboard-card{padding:18px;border-radius:18px}.membership-benefits-grid{grid-template-columns:1fr}.member-modal.member-page-mode .member-account-tabs{top:0}.member-inbox-frame{height:1200px}}
+
+@media(min-width:761px) and (max-width:1180px){.nav{gap:12px;font-size:12px}.brand{flex-basis:68px;width:68px}.brand img{width:66px}.management-link{padding:8px 10px;font-size:11px}.cart-button{padding:8px 10px;font-size:11px}}

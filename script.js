@@ -61,8 +61,8 @@ let checkoutSavedAddresses=[];
 let guestReminderConfirmed=false;
 function memberHeaders(token=memberSession?.access_token||config.supabaseAnonKey){return {"Content-Type":"application/json","apikey":config.supabaseAnonKey,"Authorization":"Bearer "+token};}
 function setMemberMessage(message){const el=$("#memberAuthMessage");if(el)el.textContent=message||"";}
-function openMemberModal(){ $("#memberModal").hidden=false;$("#memberBackdrop").hidden=false;document.body.classList.add("member-open"); }
-function closeMemberModal(){ $("#memberModal").hidden=true;$("#memberBackdrop").hidden=true;document.body.classList.remove("member-open"); }
+function openMemberModal(){ $("#memberModal").hidden=false;const onProfile=location.hash==="#profile";$("#memberModal").classList.toggle("member-page-mode",onProfile);$("#memberBackdrop").hidden=onProfile;document.body.classList.toggle("member-open",!onProfile); }
+function closeMemberModal(){ if(location.hash==="#profile"){location.hash="#home";return;}$("#memberModal").hidden=true;$("#memberBackdrop").hidden=true;document.body.classList.remove("member-open"); }
 function setMemberMode(mode){
   memberMode=mode;
   document.querySelectorAll("[data-member-mode]").forEach(b=>b.classList.toggle("active",b.dataset.memberMode===mode));
@@ -89,7 +89,7 @@ async function refreshMemberSession(){
   const refreshed=await memberAuthRequest("/auth/v1/token?grant_type=refresh_token",{refresh_token:memberSession.refresh_token});
   if(!refreshed.access_token)return false;saveMemberSession(refreshed);return true;
 }
-function clearMemberSession(){memberSession=null;wishlistIds=new Set();selectedBackpackReward=null;selectedBackpackRewardId=null;saveCheckoutState();renderProducts();renderCart();try{localStorage.removeItem(MEMBER_SESSION_KEY)}catch(e){}$("#memberAuthView").hidden=false;$("#memberAccountView").hidden=true;$("#memberPhoneView").hidden=true;$("#memberRecoveryView").hidden=true;$("#memberResetView").hidden=true;$("#memberButtonLabel").textContent="Account / Login";}
+function clearMemberSession(){memberSession=null;wishlistIds=new Set();selectedBackpackReward=null;selectedBackpackRewardId=null;saveCheckoutState();renderProducts();renderCart();try{localStorage.removeItem(MEMBER_SESSION_KEY)}catch(e){}$("#memberAuthView").hidden=false;$("#memberAccountView").hidden=true;$("#memberPhoneView").hidden=true;$("#memberRecoveryView").hidden=true;$("#memberResetView").hidden=true;$("#memberButtonLabel").textContent="My Profile";}
 
 async function loadMemberWishlist(){
  const el=$("#memberWishlist");
@@ -137,6 +137,59 @@ document.addEventListener("click",e=>{
  const add=e.target.closest("[data-wishlist-add]");
  if(add){e.preventDefault();changeQty(add.dataset.wishlistAdd,1);return;}
 });
+const MEMBERSHIP_TIERS=[
+ {key:"new_moon",name:"New Moon",threshold:0,multiplier:1,emblem:"☾",benefits:["Moon Points multiplier 1.0x"]},
+ {key:"crescent_moon",name:"Crescent Moon",threshold:300000,multiplier:1.25,emblem:"☽",benefits:["Moon Points multiplier 1.25x"]},
+ {key:"half_moon",name:"Half Moon",threshold:750000,multiplier:1.5,emblem:"◐",benefits:["Moon Points multiplier 1.5x","Birthday Free Cookie"]},
+ {key:"full_moon",name:"Full Moon",threshold:1500000,multiplier:2,emblem:"●",benefits:["Moon Points multiplier 2.0x","Birthday Free Cookie"]}
+];
+async function loadMembershipProgress(){
+ const ids=["memberLifetimeSpend","memberMembershipLevel","memberMembershipProgress","memberMembershipProgressFill","memberMembershipProgressBar","memberMembershipProgressStart","memberMembershipProgressTarget","memberMembershipNextName","memberMembershipRemaining","memberMembershipNextBenefits","memberMembershipBenefits","memberMembershipNextBenefitsList","memberMembershipEmblem","memberMembershipDataNote","memberMembershipNextTier"];
+ if(!memberSession?.user?.id||!$("#memberLifetimeSpend"))return;
+ try{
+  const r=await memberApi("/rest/v1/orders?select=total,payment_status,order_status&member_user_id=eq."+encodeURIComponent(memberSession.user.id)+"&payment_status=eq.verified&order=created_at.asc&limit=2000");
+  const rows=await r.json();if(!r.ok)throw new Error(rows.message||"Lifetime spending belum dapat dimuat.");
+  const spend=rows.filter(o=>!/[cancelled|canceled|rejected|refunded]/i.test(String(o.order_status||""))).reduce((sum,o)=>sum+Math.max(0,Number(o.total)||0),0);
+  const tierIndex=MEMBERSHIP_TIERS.reduce((idx,t,i)=>spend>=t.threshold?i:idx,0);
+  const current=MEMBERSHIP_TIERS[tierIndex],next=MEMBERSHIP_TIERS[tierIndex+1]||null;
+  const levelEl=$("#memberMembershipLevel"),progressEl=$("#memberMembershipProgress"),emblem=$("#memberMembershipEmblem");
+  if(levelEl)levelEl.textContent=current.name;
+  if(progressEl)progressEl.textContent=next?"Terus kumpulkan lifetime spending untuk mencapai "+next.name+".":"Kamu sudah mencapai membership tertinggi.";
+  if(emblem)emblem.textContent=current.emblem;
+  $("#memberLifetimeSpend").textContent=money(spend);
+  const start= current.threshold, end=next?next.threshold:current.threshold;
+  const progress=next?Math.max(0,Math.min(100,((spend-start)/(end-start))*100)):100;
+  $("#memberMembershipProgressFill").style.width=progress+"%";
+  $("#memberMembershipProgressBar").setAttribute("aria-valuenow",String(Math.round(progress)));
+  $("#memberMembershipProgressStart").textContent=current.name;
+  $("#memberMembershipProgressTarget").textContent=next?next.name+" · "+money(next.threshold):"Top Membership";
+  $("#memberMembershipNextTier").hidden=!next;
+  if(next){$("#memberMembershipNextName").textContent=next.name;$("#memberMembershipRemaining").textContent=money(Math.max(0,next.threshold-spend))+" lagi";$("#memberMembershipNextBenefits").textContent="Moon Points multiplier "+next.multiplier.toLocaleString("id-ID")+"x";}
+  $("#memberMembershipBenefits").innerHTML=current.benefits.map(x=>"<li>"+escAdmin(x)+"</li>").join("");
+  $("#memberMembershipNextBenefitsList").innerHTML=(next?next.benefits:["Seluruh benefit tier tertinggi"]).map(x=>"<li>"+escAdmin(x)+"</li>").join("");
+  $("#memberMembershipDataNote").textContent="Ini adalah preview tier berdasarkan total pesanan dengan pembayaran terverifikasi, bukan perubahan membership production. Refund dan chargeback akan direkonsiliasi melalui Membership Engine sebelum tier dan multiplier diperbarui.";
+ }catch(err){
+  $("#memberMembershipDataNote").textContent="Progress membership belum dapat dimuat: "+(err.message||"coba lagi nanti");
+ }
+}
+function applyCustomerRoute(){
+ const route=(location.hash||"#home").slice(1);
+ const allowed=["home","cookies","story","moon-shop","profile"];
+ const active=allowed.includes(route)?route:"home";
+ document.body.dataset.route=active;
+ const profile=active==="profile";
+ const modal=$("#memberModal");
+ if(profile){
+  modal.hidden=false;modal.classList.add("member-page-mode");$("#memberBackdrop").hidden=true;document.body.classList.remove("member-open");
+  if(memberSession?.access_token){setMemberRecoveryView("memberAccountView");loadMemberAccount().catch(e=>setMemberMessage(e.message));}
+  else{setMemberRecoveryView("memberAuthView");setMemberMode("login");}
+ }else{
+  if(modal.classList.contains("member-page-mode")){modal.hidden=true;modal.classList.remove("member-page-mode");}
+  if(!modal.hidden){$("#memberBackdrop").hidden=false;document.body.classList.add("member-open");}
+ }
+ if(active==="moon-shop")window.scrollTo({top:0,behavior:"instant"});
+}
+window.addEventListener("hashchange",applyCustomerRoute);
 async function loadMemberAccount(){
   if(!memberSession?.access_token)return;
   const ensure=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/rest/v1/rpc/ensure_moonbbie_profile",{method:"POST",headers:memberHeaders(),body:JSON.stringify({p_display_name:memberSession.user?.user_metadata?.display_name||memberSession.user?.email?.split("@")[0]||"MoonBbie",p_phone_number:memberSession.user?.user_metadata?.phone_number||""})});
@@ -153,9 +206,9 @@ async function loadMemberAccount(){
   $("#memberPointsBalance").textContent=Number(profile.points_balance||0).toLocaleString("id-ID")+" MP";
   $("#memberWelcome").textContent="Welcome, "+profile.display_name+"!";
   $("#memberLedger").innerHTML=ledgerRes.ok&&ledger.length?ledger.map(x=>`<div class="member-ledger-row"><span><b>+${Number(x.points).toLocaleString("id-ID")} MP</b><small>${x.order_code||"Pesanan"} · ${new Date(x.created_at).toLocaleDateString("id-ID")}</small></span><strong>${money(x.amount_basis)}</strong></div>`).join(""):'<p>Belum ada Moon Points. Selesaikan pembelian pertamamu untuk mulai mengumpulkan poin!</p>';
-  $("#memberAuthView").hidden=true;$("#memberPhoneView").hidden=true;$("#memberRecoveryView").hidden=true;$("#memberResetView").hidden=true;$("#memberAccountView").hidden=false;$("#memberButtonLabel").textContent=profile.display_name||"My MoonBbies";
+  $("#memberAuthView").hidden=true;$("#memberPhoneView").hidden=true;$("#memberRecoveryView").hidden=true;$("#memberResetView").hidden=true;$("#memberAccountView").hidden=false;$("#memberButtonLabel").textContent="My Profile";
   const pf=$("#memberProfileForm");if(pf){pf.elements.displayName.value=profile.display_name||"";pf.elements.phoneNumber.value=profile.phone_number||"";pf.elements.email.value=memberSession.user?.email||"";if(pf.elements.birthDate)pf.elements.birthDate.value=profile.birth_date||"";const levelNames={new_moon:"New Moon",crescent_moon:"Crescent Moon",half_moon:"Half Moon",full_moon:"Full Moon"};const levelEl=$("#memberMembershipLevel"),levelSub=$("#memberMembershipProgress");if(levelEl)levelEl.textContent=levelNames[profile.membership_level]||"New Moon";if(levelSub)levelSub.textContent="Membership dievaluasi setiap kuartal.";pf.dataset.avatarUrl=profile.avatar_url||"";pf.dataset.avatarChoice=profile.avatar_choice||"";const preview=$("#memberAvatarPreview");if(preview){preview.innerHTML=profile.avatar_url?`<img src="${escAdmin(profile.avatar_url)}" alt="Foto profil">`:escAdmin(profile.avatar_choice||"🌙");}}
-  await Promise.all([loadMemberOrders(),loadMemberAddresses(),loadMemberWishlist(),loadMemberReviews(),loadMoonShopMember(),loadMemberBackpack()]);if(selectedBackpackRewardId)await restoreSelectedBackpackReward();
+  await Promise.all([loadMemberOrders(),loadMemberAddresses(),loadMemberWishlist(),loadMemberReviews(),loadMoonShopMember(),loadMemberBackpack(),loadMembershipProgress()]);if(selectedBackpackRewardId)await restoreSelectedBackpackReward();
 }
 
 document.addEventListener("click",e=>{
@@ -252,19 +305,8 @@ async function redeemMoonCookie(){
  const product=products.find(p=>p.id===productId);if(!product||product.active===false||(Number.isInteger(product.stock)&&product.stock<=0)){msg.textContent="Cookie ini sedang tidak tersedia. Pilih cookie lainnya.";return;}
  if(!confirm(`Tukarkan 200 Moon Points untuk ${product.name}?`))return;
  btn.disabled=true;msg.textContent="Memproses redemption...";
- const requestStorageKey=`dalbbang:moonshop:redemption:${memberSession.user.id}:${productId}`;
- let requestId=sessionStorage.getItem(requestStorageKey);
- if(!requestId){
-  requestId=(typeof crypto!=="undefined"&&crypto.randomUUID)?crypto.randomUUID():(()=>{const b=new Uint8Array(16);if(typeof crypto!=="undefined"&&crypto.getRandomValues)crypto.getRandomValues(b);else for(let i=0;i<16;i++)b[i]=Math.floor(Math.random()*256);b[6]=(b[6]&0x0f)|0x40;b[8]=(b[8]&0x3f)|0x80;const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;})();
-  sessionStorage.setItem(requestStorageKey,requestId);
- }
- try{
-  const r=await memberApi("/rest/v1/rpc/redeem_moonbbie_free_cookie",{method:"POST",body:JSON.stringify({p_product_id:productId,p_request_id:requestId})});
-  const data=await r.json();if(!r.ok)throw new Error(data.message||"Redemption gagal.");
-  sessionStorage.removeItem(requestStorageKey);
-  msg.textContent=`Permintaan ${product.name} berhasil dikirim. Setelah disetujui Admin, reward akan masuk ke My Backpack.`;
-  await loadMemberAccount();await loadMoonShopMember();
- }catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}
+ try{const r=await memberApi("/rest/v1/rpc/redeem_moonbbie_free_cookie",{method:"POST",body:JSON.stringify({p_product_id:productId})});const data=await r.json();if(!r.ok)throw new Error(data.message||"Redemption gagal.");msg.textContent=`Permintaan ${product.name} berhasil dikirim. Setelah disetujui Admin, reward akan masuk ke My Backpack.`;await loadMemberAccount();await loadMoonShopMember();}
+ catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}
 }
 async function useBackpackReward(id,productId,productName){
  if(!memberSession){alert("Login MoonBbie diperlukan.");return;}
@@ -525,7 +567,7 @@ async function restoreMemberSession(){
     if(!res.ok){const refreshed=await refreshMemberSession();if(!refreshed){clearMemberSession();return;}}const userRes=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/auth/v1/user",{headers:memberHeaders()});if(!userRes.ok){clearMemberSession();return;}const user=await userRes.json();memberSession.user=user;saveMemberSession(memberSession);await loadMemberAccount();
   }catch(e){console.warn("MoonBbies session could not be restored",e);}
 }
-$("#memberOpen").addEventListener("click",async()=>{openMemberModal();if(memberSession){try{await loadMemberAccount()}catch(e){setMemberMessage(e.message)}}});
+$("#memberOpen").addEventListener("click",e=>{e.preventDefault();location.hash="#profile";});
 $("#memberClose").addEventListener("click",closeMemberModal);$("#memberBackdrop").addEventListener("click",closeMemberModal);
 $("#teamLoginLink")?.addEventListener("click",e=>{e.preventDefault();clearMemberSession();openMemberModal();setMemberMode("login");$("#memberTitle").textContent="DalBbang Team Login";setMemberMessage("Login menggunakan akun tim yang sudah terdaftar di dashboard.");});
 document.querySelectorAll("[data-member-mode]").forEach(b=>b.addEventListener("click",()=>setMemberMode(b.dataset.memberMode)));
@@ -852,7 +894,8 @@ async function loadHomepageCommunityWall(){
 $("#newOrderButton")?.addEventListener("click",startFreshOrder);
 $("#menuToggle").addEventListener("click",()=>{const opened=$("#nav").classList.toggle("nav-open");$("#menuToggle").setAttribute("aria-expanded",String(opened))});$("#nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("#nav").classList.remove("nav-open");$("#menuToggle").setAttribute("aria-expanded","false")}));document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});$("#year").textContent=new Date().getFullYear();async function loadInventory(){try{products.forEach(p=>p.active=false);const rows=await rpc("public_product_inventory",{});(rows||[]).forEach(row=>{const p=products.find(x=>x.id===row.id);if(p){p.stock=row.stock===null?null:Number(row.stock);p.active=row.active!==false;}});inventoryReady=true;renderProducts();populateMoonShopCookieOptions()}catch(e){products.forEach(p=>p.active=true);console.warn("Inventory not loaded; storefront will use catalog defaults.",e);renderProducts();populateMoonShopCookieOptions()}}
 updatePickupTimeLimit();
-restoreMemberSession();
+restoreMemberSession().then(()=>{if(location.hash==="#profile")applyCustomerRoute();});
+applyCustomerRoute();
 handleMemberEmailReturn();
 handleMemberRecoveryReturn();
 restoreOAuthSession();
