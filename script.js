@@ -153,7 +153,7 @@ async function loadMemberAccount(){
   $("#memberLedger").innerHTML=ledgerRes.ok&&ledger.length?ledger.map(x=>`<div class="member-ledger-row"><span><b>+${Number(x.points).toLocaleString("id-ID")} MP</b><small>${x.order_code||"Pesanan"} · ${new Date(x.created_at).toLocaleDateString("id-ID")}</small></span><strong>${money(x.amount_basis)}</strong></div>`).join(""):'<p>Belum ada Moon Points. Selesaikan pembelian pertamamu untuk mulai mengumpulkan poin!</p>';
   $("#memberAuthView").hidden=true;$("#memberPhoneView").hidden=true;$("#memberRecoveryView").hidden=true;$("#memberResetView").hidden=true;$("#memberAccountView").hidden=false;$("#memberButtonLabel").textContent=profile.display_name||"My MoonBbies";
   const pf=$("#memberProfileForm");if(pf){pf.elements.displayName.value=profile.display_name||"";pf.elements.phoneNumber.value=profile.phone_number||"";pf.elements.email.value=memberSession.user?.email||"";pf.dataset.avatarUrl=profile.avatar_url||"";pf.dataset.avatarChoice=profile.avatar_choice||"";const preview=$("#memberAvatarPreview");if(preview){preview.innerHTML=profile.avatar_url?`<img src="${escAdmin(profile.avatar_url)}" alt="Foto profil">`:escAdmin(profile.avatar_choice||"🌙");}}
-  await Promise.all([loadMemberOrders(),loadMemberAddresses(),loadMemberWishlist(),loadMemberReviews(),loadMoonShopMember()]);
+  await Promise.all([loadMemberOrders(),loadMemberAddresses(),loadMemberWishlist(),loadMemberReviews()]);if(document.querySelector("#moonShopMemberHistory"))loadMoonShopMember();
 }
 
 document.addEventListener("click",e=>{
@@ -207,7 +207,7 @@ async function loadMemberReviews(){
    return `<article class="review-order"><b>${escAdmin(o.order_code||"Pesanan")}</b><small>${new Date(o.created_at).toLocaleDateString("id-ID")}</small>${items.map(it=>{
     const pid=String(it.product_id??it.id??it.productId??"");if(!pid)return "";
     const old=byKey.get(String(o.id)+":"+pid);
-    return `<div class="review-product"><div><b>${escAdmin(products.find(p=>String(p.id)===pid)?.name||it.name||it.product_name||"Cookie")}</b>${old?`<span class="review-status">${escAdmin(old.status)} · ${"★".repeat(Number(old.rating||0))}</span>`:`<form class="product-review-form" data-review-order="${o.id}" data-review-product="${escAdmin(pid)}" data-review-name="${escAdmin(products.find(p=>String(p.id)===pid)?.name||it.name||it.product_name||"Cookie")}"><label>Rating<select name="rating" required><option value="">Pilih rating</option><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label><label>Ceritakan pengalamanmu<textarea name="reviewText" rows="3" maxlength="1000" required placeholder="Bagaimana cookies-nya?"></textarea></label><label>Foto (opsional)<input type="file" name="reviewPhoto" accept="image/png,image/jpeg,image/webp"></label><button class="checkout-button" type="submit">Kirim Review</button><p class="member-message"></p></form>`}</div></div>`;
+    return `<div class="review-product"><div><b>${escAdmin(products.find(p=>String(p.id)===pid)?.name||it.name||it.product_name||"Cookie")}</b>${old?`<span class="review-status">${escAdmin(old.status)} · ${"★".repeat(Number(old.rating||0))}</span>`:`<form class="product-review-form" data-review-order="${o.id}" data-review-product="${escAdmin(pid)}" data-review-name="${escAdmin(products.find(p=>String(p.id)===pid)?.name||it.name||it.product_name||"Cookie")}"><fieldset class="review-rating-field"><legend>Rating</legend><div class="review-star-picker" role="radiogroup" aria-label="Pilih rating 1 sampai 5"><input type="hidden" name="rating" value="" required><button type="button" class="review-star" data-rating-value="1" role="radio" aria-checked="false" aria-label="1 bintang">★</button><button type="button" class="review-star" data-rating-value="2" role="radio" aria-checked="false" aria-label="2 bintang">★</button><button type="button" class="review-star" data-rating-value="3" role="radio" aria-checked="false" aria-label="3 bintang">★</button><button type="button" class="review-star" data-rating-value="4" role="radio" aria-checked="false" aria-label="4 bintang">★</button><button type="button" class="review-star" data-rating-value="5" role="radio" aria-checked="false" aria-label="5 bintang">★</button></div><small class="review-rating-hint">Pilih 1 sampai 5 bintang</small></fieldset><label>Ceritakan pengalamanmu<textarea name="reviewText" rows="3" maxlength="1000" required placeholder="Bagaimana cookies-nya?"></textarea></label><label>Foto (opsional)<input type="file" name="reviewPhoto" accept="image/png,image/jpeg,image/webp"></label><button class="checkout-button" type="submit">Kirim Review</button><p class="member-message"></p></form>`}</div></div>`;
    }).join("")}</article>`;
   }).join(""):'<p class="member-intro">Review tersedia setelah pesanan berstatus selesai dan pembayaran terverifikasi.</p>';
  }catch(e){el.innerHTML=`<p class="member-message">${escAdmin(e.message)}</p>`;}
@@ -227,9 +227,25 @@ async function redeemMoonCookie(){
  try{const r=await memberApi("/rest/v1/rpc/redeem_moonbbie_free_cookie",{method:"POST",body:"{}"});const data=await r.json();if(!r.ok)throw new Error(data.message||"Redemption gagal.");msg.textContent="Berhasil! Redemption tercatat. Admin akan memproses reward.";await loadMemberAccount();await loadMoonShopMember();}
  catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}
 }
+
+document.addEventListener("click",e=>{
+ const star=e.target.closest(".review-star");if(!star)return;
+ const picker=star.closest(".review-star-picker");if(!picker)return;
+ const value=Number(star.dataset.ratingValue),hidden=picker.querySelector('input[name="rating"]');
+ hidden.value=String(value);
+ picker.querySelectorAll(".review-star").forEach(btn=>{
+  const active=Number(btn.dataset.ratingValue)<=value;
+  btn.classList.toggle("is-selected",active);
+  btn.setAttribute("aria-checked",Number(btn.dataset.ratingValue)===value?"true":"false");
+ });
+ const hint=picker.parentElement.querySelector(".review-rating-hint");
+ if(hint)hint.textContent=`${value}/5 bintang dipilih`;
+});
+
 document.addEventListener("submit",async e=>{
  const form=e.target.closest(".product-review-form");if(!form)return;e.preventDefault();
  const btn=form.querySelector("button[type=submit]"),msg=form.querySelector(".member-message"),fd=new FormData(form);
+ if(!Number(fd.get("rating"))){msg.textContent="Pilih rating bintang terlebih dahulu.";return;}
  btn.disabled=true;msg.textContent="Mengirim review...";
  try{
   let photoPath=null;const file=fd.get("reviewPhoto");
@@ -272,7 +288,7 @@ async function loadMemberAddresses(){
 function setMemberRecoveryView(view){
  ["memberAuthView","memberPhoneView","memberAccountView","memberRecoveryView","memberResetView"].forEach(id=>$("#"+id).hidden=id!==view);
 }
-document.querySelectorAll("[data-account-tab]").forEach(b=>b.addEventListener("click",()=>{showMemberAccountTab(b.dataset.accountTab);if(b.dataset.accountTab==="wishlist")loadMemberWishlist();if(b.dataset.accountTab==="reviews")loadMemberReviews();if(b.dataset.accountTab==="moonshop")loadMoonShopMember();}));
+document.querySelectorAll("[data-account-tab]").forEach(b=>b.addEventListener("click",()=>{showMemberAccountTab(b.dataset.accountTab);if(b.dataset.accountTab==="wishlist")loadMemberWishlist();if(b.dataset.accountTab==="reviews")loadMemberReviews();}));
 $("#memberForgotOpen")?.addEventListener("click",()=>{setMemberRecoveryView("memberRecoveryView");$("#memberRecoveryMessage").textContent="";});
 $("#memberRecoveryBack")?.addEventListener("click",()=>{setMemberRecoveryView("memberAuthView");setMemberMode("login");});
 $("#memberRecoveryForm")?.addEventListener("submit",async e=>{

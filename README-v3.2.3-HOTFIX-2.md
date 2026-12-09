@@ -52,3 +52,10 @@ Owner has access automatically. Staff receive no new access until Owner enables 
 ## Important
 Do not run this migration more than once unless the first run failed and Supabase confirms the transaction rolled back.
 The SQL migration must complete successfully before deploying the frontend.
+
+
+## Hotfix 2A UI refinement
+- Replaced the review rating dropdown with a clickable 5-star picker, matching the MoonBbies Community rating style.
+- Moved Moon Shop from the Profile tabs to its own section on the Home page, directly after Community Wall.
+- Redemption history and redeem action are available in the Home Moon Shop section.
+- No additional SQL migration is required for this UI-only refinement.
