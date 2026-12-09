@@ -6,6 +6,7 @@ const escAdmin=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">
 const products=window.DALBBANG_PRODUCTS||[];
 const config=window.DALBBANG_CONFIG||{};
 let cart={}, activeFilter="all", appliedPromo=null, submittedOrder=null;
+let selectedBackpackReward=null, selectedBackpackRewardId=null;
 let wishlistIds=new Set();
 const CHECKOUT_STORAGE_KEY="dalbbang_checkout_v24";
 // Keep a one-time compatibility path for carts saved by v2.1.
@@ -19,7 +20,7 @@ function saveCheckoutState(){
   const form=$("#checkoutForm"); if(!form)return;
   const fields={}; new FormData(form).forEach((v,k)=>{fields[k]=v});
   const payment=document.querySelector('input[name="paymentMethod"]:checked');
-  try{localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify({cart,fields,promoInput:$("#promoInput")?.value||"",paymentMethod:payment?.value||"qris",appliedPromo,checkoutOpen:!form.hidden,submittedOrder,savedAt:Date.now()}));}catch(e){}
+  try{localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify({cart,fields,promoInput:$("#promoInput")?.value||"",paymentMethod:payment?.value||"qris",appliedPromo,checkoutOpen:!form.hidden,submittedOrder,selectedBackpackRewardId:selectedBackpackReward?.id||selectedBackpackRewardId||null,savedAt:Date.now()}));}catch(e){}
 }
 function restoreCheckoutState(){
   try{
@@ -31,6 +32,7 @@ function restoreCheckoutState(){
       const valid={}; Object.entries(saved.cart).forEach(([id,qty])=>{const product=products.find(p=>p.id===id);const n=Math.floor(Number(qty));if(product&&Number.isFinite(n)&&n>0)valid[id]=Number.isInteger(product.stock)&&product.stock!==null?Math.min(n,product.stock):Math.min(n,99)});cart=valid;
     }
     if(saved.appliedPromo)appliedPromo=saved.appliedPromo;
+    selectedBackpackRewardId=saved.selectedBackpackRewardId||null;
     submittedOrder=saved.submittedOrder||null;
     if(saved.promoInput!==undefined)$("#promoInput").value=saved.promoInput;
     Object.entries(saved.fields||{}).forEach(([k,v])=>{const el=$(`[name="${CSS.escape(k)}"]`);if(el)el.value=v});
@@ -45,7 +47,7 @@ function restoreCheckoutState(){
   }
 }
 function clearCheckoutState(){submittedOrder=null;try{localStorage.removeItem(CHECKOUT_STORAGE_KEY);localStorage.removeItem(LEGACY_CHECKOUT_STORAGE_KEY);localStorage.removeItem(OLDER_CHECKOUT_STORAGE_KEY)}catch(e){}}
-function startFreshOrder(){if(!confirm("Mulai pesanan baru? Data checkout dan keranjang yang tersimpan akan dibersihkan."))return;cart={};appliedPromo=null;submittedOrder=null;clearCheckoutState();const form=$("#checkoutForm");if(form)form.reset();$("#checkoutForm").hidden=true;$("#cartItems").hidden=false;$("#cartEmpty").hidden=false;$("#cartFoot").hidden=false;$("#newOrderButton").hidden=true;$("#checkoutStatus").textContent="";$("#submitOrder").disabled=false;renderProducts();renderCart();saveCheckoutState();}
+function startFreshOrder(){if(!confirm("Mulai pesanan baru? Data checkout dan keranjang yang tersimpan akan dibersihkan."))return;cart={};appliedPromo=null;selectedBackpackReward=null;selectedBackpackRewardId=null;submittedOrder=null;clearCheckoutState();const form=$("#checkoutForm");if(form)form.reset();$("#checkoutForm").hidden=true;$("#cartItems").hidden=false;$("#cartEmpty").hidden=false;$("#cartFoot").hidden=false;$("#newOrderButton").hidden=true;$("#checkoutStatus").textContent="";$("#submitOrder").disabled=false;renderProducts();renderCart();saveCheckoutState();}
 // Restore synchronously before attaching any autosave behavior or running UI initialization.
 restoreCheckoutState();
 window.addEventListener("pagehide",saveCheckoutState);
@@ -87,7 +89,7 @@ async function refreshMemberSession(){
   const refreshed=await memberAuthRequest("/auth/v1/token?grant_type=refresh_token",{refresh_token:memberSession.refresh_token});
   if(!refreshed.access_token)return false;saveMemberSession(refreshed);return true;
 }
-function clearMemberSession(){memberSession=null;wishlistIds=new Set();renderProducts();try{localStorage.removeItem(MEMBER_SESSION_KEY)}catch(e){}$("#memberAuthView").hidden=false;$("#memberAccountView").hidden=true;$("#memberPhoneView").hidden=true;$("#memberRecoveryView").hidden=true;$("#memberResetView").hidden=true;$("#memberButtonLabel").textContent="Account / Login";}
+function clearMemberSession(){memberSession=null;wishlistIds=new Set();selectedBackpackReward=null;selectedBackpackRewardId=null;saveCheckoutState();renderProducts();renderCart();try{localStorage.removeItem(MEMBER_SESSION_KEY)}catch(e){}$("#memberAuthView").hidden=false;$("#memberAccountView").hidden=true;$("#memberPhoneView").hidden=true;$("#memberRecoveryView").hidden=true;$("#memberResetView").hidden=true;$("#memberButtonLabel").textContent="Account / Login";}
 
 async function loadMemberWishlist(){
  const el=$("#memberWishlist");
@@ -153,7 +155,7 @@ async function loadMemberAccount(){
   $("#memberLedger").innerHTML=ledgerRes.ok&&ledger.length?ledger.map(x=>`<div class="member-ledger-row"><span><b>+${Number(x.points).toLocaleString("id-ID")} MP</b><small>${x.order_code||"Pesanan"} · ${new Date(x.created_at).toLocaleDateString("id-ID")}</small></span><strong>${money(x.amount_basis)}</strong></div>`).join(""):'<p>Belum ada Moon Points. Selesaikan pembelian pertamamu untuk mulai mengumpulkan poin!</p>';
   $("#memberAuthView").hidden=true;$("#memberPhoneView").hidden=true;$("#memberRecoveryView").hidden=true;$("#memberResetView").hidden=true;$("#memberAccountView").hidden=false;$("#memberButtonLabel").textContent=profile.display_name||"My MoonBbies";
   const pf=$("#memberProfileForm");if(pf){pf.elements.displayName.value=profile.display_name||"";pf.elements.phoneNumber.value=profile.phone_number||"";pf.elements.email.value=memberSession.user?.email||"";pf.dataset.avatarUrl=profile.avatar_url||"";pf.dataset.avatarChoice=profile.avatar_choice||"";const preview=$("#memberAvatarPreview");if(preview){preview.innerHTML=profile.avatar_url?`<img src="${escAdmin(profile.avatar_url)}" alt="Foto profil">`:escAdmin(profile.avatar_choice||"🌙");}}
-  await Promise.all([loadMemberOrders(),loadMemberAddresses(),loadMemberWishlist(),loadMemberReviews()]);if(document.querySelector("#moonShopMemberHistory"))loadMoonShopMember();
+  await Promise.all([loadMemberOrders(),loadMemberAddresses(),loadMemberWishlist(),loadMemberReviews(),loadMoonShopMember(),loadMemberBackpack()]);if(selectedBackpackRewardId)await restoreSelectedBackpackReward();
 }
 
 document.addEventListener("click",e=>{
@@ -212,23 +214,58 @@ async function loadMemberReviews(){
   }).join(""):'<p class="member-intro">Review tersedia setelah pesanan berstatus selesai dan pembayaran terverifikasi.</p>';
  }catch(e){el.innerHTML=`<p class="member-message">${escAdmin(e.message)}</p>`;}
 }
+function populateMoonShopCookieOptions(){
+ const select=$("#moonShopCookieSelect");if(!select)return;
+ const available=products.filter(p=>p.active!==false&&!(Number.isInteger(p.stock)&&p.stock<=0));
+ select.innerHTML='<option value="">Pilih cookie favoritmu</option>'+available.map(p=>`<option value="${escAdmin(p.id)}">${escAdmin(p.name)}${Number.isInteger(p.stock)?` · stok ${p.stock}`:""}</option>`).join("");
+}
 async function loadMoonShopMember(){
- const history=$("#moonShopMemberHistory");if(!history||!memberSession?.user?.id)return;
+ const history=$("#moonShopMemberHistory");populateMoonShopCookieOptions();
+ if(!history||!memberSession?.user?.id){if(history)history.innerHTML='<p>Login MoonBbie untuk melihat riwayat redemption.</p>';return;}
  try{
-  const r=await memberApi("/rest/v1/moonbbie_point_redemptions?select=id,reward_name,points_spent,status,created_at&user_id=eq."+encodeURIComponent(memberSession.user.id)+"&order=created_at.desc&limit=20");
+  const r=await memberApi("/rest/v1/moonbbie_point_redemptions?select=id,reward_name,selected_product_name,points_spent,status,created_at,used_order_code,used_at&user_id=eq."+encodeURIComponent(memberSession.user.id)+"&order=created_at.desc&limit=20");
   const rows=await r.json();if(!r.ok)throw new Error(rows.message||"Riwayat redemption belum dapat dimuat.");
-  history.innerHTML="<h4>Redemption History</h4>"+(rows.length?rows.map(x=>`<div class="member-ledger-row"><span><b>${escAdmin(x.reward_name)}</b><small>${new Date(x.created_at).toLocaleString("id-ID")} · ${escAdmin(x.status)}</small></span><strong>−${Number(x.points_spent)} MP</strong></div>`).join(""):"<p>Belum ada penukaran reward.</p>");
+  history.innerHTML="<h4>Recent Redemptions</h4>"+(rows.length?rows.map(x=>`<div class="member-ledger-row"><span><b>${escAdmin(x.selected_product_name||x.reward_name)}</b><small>${new Date(x.created_at).toLocaleString("id-ID")} · ${x.status==="approved"?(x.selected_product_name?"Ready to Use":"Legacy reward · hubungi Admin"):x.status==="used"?"Used":x.status==="pending"?"Menunggu persetujuan":x.status==="rejected"?"Ditolak":"Diproses"}</small></span><strong>−${Number(x.points_spent)} MP</strong></div>`).join(""):"<p>Belum ada penukaran.</p>");
  }catch(e){history.innerHTML=`<p class="member-message">${escAdmin(e.message)}</p>`;}
 }
+async function loadMemberBackpack(){
+ const el=$("#memberBackpackItems");if(!el||!memberSession?.user?.id)return;
+ el.innerHTML='<p>Memuat reward...</p>';
+ try{
+  const r=await memberApi("/rest/v1/moonbbie_point_redemptions?select=id,reward_name,selected_product_id,selected_product_name,points_spent,status,created_at,used_order_code,used_at&user_id=eq."+encodeURIComponent(memberSession.user.id)+"&status=in.(approved,used)&selected_product_id=not.is.null&order=created_at.desc&limit=100");
+  const rows=await r.json();if(!r.ok)throw new Error(rows.message||"My Backpack belum dapat dimuat.");
+  el.innerHTML=rows.length?rows.map(x=>{const ready=x.status==="approved";return `<article class="backpack-reward-card"><div class="backpack-reward-icon">🍪</div><div class="backpack-reward-copy"><b>${escAdmin(x.reward_name||"Free Cookie")}</b><strong>${escAdmin(x.selected_product_name||"Cookie pilihan")}</strong><small>Ditukar ${new Date(x.created_at).toLocaleDateString("id-ID")} · ${Number(x.points_spent)} MP</small><span class="backpack-status ${ready?"ready":"used"}">${ready?"Ready to Use":"Used"}</span>${ready?`<button type="button" class="checkout-button" data-use-backpack="${x.id}" data-product-id="${escAdmin(x.selected_product_id)}" data-product-name="${escAdmin(x.selected_product_name)}">Use Reward</button>`:`<small>Order: ${escAdmin(x.used_order_code||"-")}</small>`}</div></article>`;}).join(""):'<div class="backpack-empty"><span>🎒</span><b>Your backpack is waiting</b><p>Reward yang sudah disetujui Admin akan muncul di sini.</p></div>';
+ }catch(e){el.innerHTML=`<p class="member-message">${escAdmin(e.message)}</p>`;}
+}
+async function restoreSelectedBackpackReward(){
+ if(!selectedBackpackRewardId||!memberSession?.user?.id)return;
+ try{
+  const r=await memberApi("/rest/v1/moonbbie_point_redemptions?select=id,selected_product_id,selected_product_name,status&id=eq."+encodeURIComponent(selectedBackpackRewardId)+"&user_id=eq."+encodeURIComponent(memberSession.user.id)+"&limit=1");
+  const rows=await r.json();const x=rows?.[0];
+  if(!r.ok||!x||x.status!=="approved"||!cart[x.selected_product_id]){selectedBackpackReward=null;selectedBackpackRewardId=null;renderCart();saveCheckoutState();return;}
+  selectedBackpackReward=x;renderCart();saveCheckoutState();
+ }catch{selectedBackpackReward=null;selectedBackpackRewardId=null;renderCart();saveCheckoutState();}
+}
 async function redeemMoonCookie(){
- const msg=$("#moonShopMemberMessage"),btn=$("#redeemMoonCookie");if(!memberSession){msg.textContent="Login MoonBbie diperlukan.";return;}
- if(!confirm("Tukarkan 500 Moon Points untuk 1 Free Cookie?"))return;
- btn.disabled=true;msg.textContent="Memproses...";
- try{const r=await memberApi("/rest/v1/rpc/redeem_moonbbie_free_cookie",{method:"POST",body:"{}"});const data=await r.json();if(!r.ok)throw new Error(data.message||"Redemption gagal.");msg.textContent="Berhasil! Redemption tercatat. Admin akan memproses reward.";await loadMemberAccount();await loadMoonShopMember();}
+ const msg=$("#moonShopMemberMessage"),btn=$("#redeemMoonCookie"),select=$("#moonShopCookieSelect");if(!memberSession){msg.textContent="Login MoonBbie diperlukan untuk menukar Moon Points.";return;}
+ const productId=select?.value;if(!productId){msg.textContent="Pilih cookie yang ingin kamu tukarkan terlebih dahulu.";return;}
+ const product=products.find(p=>p.id===productId);if(!product||product.active===false||(Number.isInteger(product.stock)&&product.stock<=0)){msg.textContent="Cookie ini sedang tidak tersedia. Pilih cookie lainnya.";return;}
+ if(!confirm(`Tukarkan 150 Moon Points untuk ${product.name}?`))return;
+ btn.disabled=true;msg.textContent="Memproses redemption...";
+ try{const r=await memberApi("/rest/v1/rpc/redeem_moonbbie_free_cookie",{method:"POST",body:JSON.stringify({p_product_id:productId})});const data=await r.json();if(!r.ok)throw new Error(data.message||"Redemption gagal.");msg.textContent=`Permintaan ${product.name} berhasil dikirim. Setelah disetujui Admin, reward akan masuk ke My Backpack.`;await loadMemberAccount();await loadMoonShopMember();}
  catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}
+}
+async function useBackpackReward(id,productId,productName){
+ if(!memberSession){alert("Login MoonBbie diperlukan.");return;}
+ if(submittedOrder){alert("Pesanan sebelumnya sudah tercatat. Klik Mulai Pesanan Baru di keranjang sebelum menggunakan reward.");return;}
+ const p=products.find(x=>String(x.id)===String(productId));if(!p||p.active===false||(Number.isInteger(p.stock)&&p.stock<=0)){alert("Cookie pilihan sedang tidak tersedia. Reward tetap aman di My Backpack.");return;}
+ if(selectedBackpackReward&&String(selectedBackpackReward.id)!==String(id)){if(!confirm("Ganti reward yang sedang dipilih untuk checkout?"))return;}
+ if(!cart[p.id]){if(Number.isInteger(p.stock)&&p.stock<1){alert("Stok cookie sudah habis.");return;}cart[p.id]=1;}selectedBackpackRewardId=String(id);selectedBackpackReward={id:String(id),selected_product_id:p.id,selected_product_name:productName||p.name,status:"approved"};resetPromo("Kode promo dihapus karena reward Backpack tidak dapat digabung dengan voucher promo.");renderProducts();renderCart();saveCheckoutState();openCart();
+ const note=$("#checkoutStatus");if(note)note.textContent=`Reward ${productName||p.name} dipilih. Satu cookie akan gratis setelah pesanan berhasil dicatat.`;
 }
 
 document.addEventListener("click",e=>{
+ const use=e.target.closest("[data-use-backpack]");if(use){useBackpackReward(use.dataset.useBackpack,use.dataset.productId,use.dataset.productName);return;}
  const star=e.target.closest(".review-star");if(!star)return;
  const picker=star.closest(".review-star-picker");if(!picker)return;
  const value=Number(star.dataset.ratingValue),hidden=picker.querySelector('input[name="rating"]');
@@ -288,7 +325,7 @@ async function loadMemberAddresses(){
 function setMemberRecoveryView(view){
  ["memberAuthView","memberPhoneView","memberAccountView","memberRecoveryView","memberResetView"].forEach(id=>$("#"+id).hidden=id!==view);
 }
-document.querySelectorAll("[data-account-tab]").forEach(b=>b.addEventListener("click",()=>{showMemberAccountTab(b.dataset.accountTab);if(b.dataset.accountTab==="wishlist")loadMemberWishlist();if(b.dataset.accountTab==="reviews")loadMemberReviews();}));
+document.querySelectorAll("[data-account-tab]").forEach(b=>b.addEventListener("click",()=>{showMemberAccountTab(b.dataset.accountTab);if(b.dataset.accountTab==="wishlist")loadMemberWishlist();if(b.dataset.accountTab==="reviews")loadMemberReviews();if(b.dataset.accountTab==="backpack")loadMemberBackpack();}));
 $("#memberForgotOpen")?.addEventListener("click",()=>{setMemberRecoveryView("memberRecoveryView");$("#memberRecoveryMessage").textContent="";});
 $("#memberRecoveryBack")?.addEventListener("click",()=>{setMemberRecoveryView("memberAuthView");setMemberMode("login");});
 $("#memberRecoveryForm")?.addEventListener("submit",async e=>{
@@ -599,13 +636,13 @@ function renderProducts(){
 }
 function cartCount(){return Object.values(cart).reduce((a,b)=>a+b,0)}
 function subtotalNow(){return products.reduce((sum,p)=>sum+p.price*(cart[p.id]||0),0)}
-function discountNow(){if(!appliedPromo)return 0;const s=subtotalNow();return Math.min(s,appliedPromo.discount_type==="percent"?Math.floor(s*appliedPromo.discount_value/100):Number(appliedPromo.discount_value))}
+function discountNow(){const s=subtotalNow();let promo=appliedPromo?Math.min(s,appliedPromo.discount_type==="percent"?Math.floor(s*appliedPromo.discount_value/100):Number(appliedPromo.discount_value)):0;let reward=0;if(selectedBackpackReward){const p=products.find(x=>String(x.id)===String(selectedBackpackReward.selected_product_id));if(p&&(cart[p.id]||0)>0)reward=p.price;}return Math.min(s,promo+reward)}
 function resetPromo(message="Kode promo dihapus karena keranjang berubah."){if(appliedPromo){appliedPromo=null;$("#promoFeedback").textContent=message;$("#promoFeedback").className="promo-feedback"}}
 function renderCart(){
   const entries=products.filter(p=>cart[p.id]);
   $("#cartCount").textContent=cartCount();$("#floatingCartCount").textContent=cartCount();$("#floatingCart").hidden=entries.length===0;$("#cartEmpty").hidden=entries.length>0;cartItemsEl.hidden=entries.length===0;
   cartItemsEl.innerHTML=entries.map(p=>`<div class="cart-item"><img src="./assets/products/${p.image}" alt=""><div class="cart-item-info"><b>${p.name}</b><small>${money(p.price)} / pcs</small><div class="qty-control"><button data-qty="${p.id}" data-change="-1" aria-label="Kurangi ${p.name}">−</button><span>${cart[p.id]}</span><button data-qty="${p.id}" data-change="1" aria-label="Tambah ${p.name}">＋</button></div></div><strong>${money(p.price*cart[p.id])}</strong></div>`).join("");
-  const sub=subtotalNow(),disc=discountNow(),total=Math.max(0,sub-disc);$("#cartSubtotal").textContent=money(sub);$("#goCheckout").disabled=!entries.length;$("#checkoutSubtotal").textContent=money(sub);$("#discountAmount").textContent="−"+money(disc);$("#discountRow").hidden=!disc;$("#checkoutTotal").textContent=money(total);const potential=Math.floor(total/1000);const pointsNote=$("#moonPointsPotential");if(pointsNote)pointsNote.textContent=potential>0?`🌙 Potensi +${potential.toLocaleString("id-ID")} Moon Points. ${memberSession?"Poin akan masuk setelah pembayaran diverifikasi.":"Login MoonBbies untuk mengumpulkan poin setelah pembayaran diverifikasi."} Poin dihitung dari total setelah diskon.`:"🌙 Login MoonBbies untuk mulai mengumpulkan Moon Points dari pesananmu.";
+  const sub=subtotalNow(),disc=discountNow(),total=Math.max(0,sub-disc);$("#cartSubtotal").textContent=money(sub);$("#goCheckout").disabled=!entries.length;$("#checkoutSubtotal").textContent=money(sub);$("#discountAmount").textContent="−"+money(disc);$("#discountRow").hidden=!disc;const rewardProduct=selectedBackpackReward?products.find(p=>String(p.id)===String(selectedBackpackReward.selected_product_id)):null;$("#discountLabel").textContent=selectedBackpackReward?"My Backpack Reward":"Diskon promo";const rewardNote=$("#checkoutRewardNote");if(rewardNote){rewardNote.hidden=!selectedBackpackReward;rewardNote.textContent=selectedBackpackReward?`🎒 ${selectedBackpackReward.selected_product_name||rewardProduct?.name||"Free Cookie"} dari My Backpack akan gratis 1 pcs setelah pesanan berhasil dicatat.`:"";}$("#checkoutTotal").textContent=money(total);const potential=Math.floor(total/1000);const pointsNote=$("#moonPointsPotential");if(pointsNote)pointsNote.textContent=potential>0?`🌙 Potensi +${potential.toLocaleString("id-ID")} Moon Points. ${memberSession?"Poin akan masuk setelah pembayaran diverifikasi.":"Login MoonBbies untuk mengumpulkan poin setelah pembayaran diverifikasi."} Poin dihitung dari total setelah diskon.`:"🌙 Login MoonBbies untuk mulai mengumpulkan Moon Points dari pesananmu.";
 }
 let cartScrollY=0;
 function openCart(){
@@ -627,7 +664,7 @@ function closeCart(){
  $("#cartPanel").setAttribute("aria-hidden","true");
 }
 function setPromoFeedback(text,kind=""){const el=$("#promoFeedback");el.textContent=text;el.className="promo-feedback"+(kind?" "+kind:"")}
-function changeQty(id,delta){const p=products.find(x=>x.id===id);const next=(cart[id]||0)+delta;if(delta>0&&p&&Number.isInteger(p.stock)&&next>p.stock)return;cart[id]=next;if(cart[id]<=0)delete cart[id];resetPromo();renderProducts();renderCart();saveCheckoutState()}
+function changeQty(id,delta){const p=products.find(x=>x.id===id);const next=(cart[id]||0)+delta;if(delta>0&&p&&Number.isInteger(p.stock)&&next>p.stock)return;cart[id]=next;if(cart[id]<=0){delete cart[id];if(selectedBackpackReward&&String(selectedBackpackReward.selected_product_id)===String(id)){selectedBackpackReward=null;selectedBackpackRewardId=null;}}resetPromo();renderProducts();renderCart();saveCheckoutState()}
 grid.addEventListener("click",e=>{const add=e.target.closest("[data-add]");if(add){changeQty(add.dataset.add,1);return}const qty=e.target.closest("[data-product-qty]");if(qty)changeQty(qty.dataset.productQty,Number(qty.dataset.change))});
 cartItemsEl.addEventListener("click",e=>{const b=e.target.closest("[data-qty]");if(b)changeQty(b.dataset.qty,Number(b.dataset.change))});
 $("#filters").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;$("#filters").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));renderProducts()});
@@ -636,7 +673,7 @@ $("#cartOpen").addEventListener("click",openCart);$("#floatingCart").addEventLis
 $("#backToCookies").addEventListener("click",()=>{closeCart();$("#cookies").scrollIntoView({behavior:"smooth"})});
 $("#goCheckout").addEventListener("click",()=>{$("#checkoutForm").scrollTop=0;$("#cartItems").hidden=true;$("#cartEmpty").hidden=true;$("#cartFoot").hidden=true;$("#checkoutForm").hidden=false;$("#checkoutSubtotal").textContent=money(subtotalNow());$("#checkoutTotal").textContent=money(subtotalNow()-discountNow());loadCheckoutSavedAddresses();saveCheckoutState()});
 $("#backCart").addEventListener("click",()=>{$("#checkoutForm").hidden=true;$("#cartItems").hidden=false;$("#cartEmpty").hidden=cartCount()>0;$("#cartFoot").hidden=false;saveCheckoutState()});
-$("#applyPromo").addEventListener("click",async()=>{const code=$("#promoInput").value.trim().toUpperCase();if(!code){setPromoFeedback("Masukkan kode promo terlebih dahulu.","error");return}if(!cartCount()){setPromoFeedback("Isi keranjang dulu sebelum memakai promo.","error");return}if(!supabaseReady()){setPromoFeedback("Promo belum aktif: database belum disambungkan. Admin perlu menyelesaikan setup Supabase.","error");return}const btn=$("#applyPromo");btn.disabled=true;btn.textContent="Checking…";try{const result=await rpc("preview_promo",{p_code:code,p_subtotal:subtotalNow()});if(!result.valid)throw new Error(result.message||"Kode promo tidak valid atau sudah tidak berlaku.");appliedPromo={code,discount_type:result.discount_type,discount_value:Number(result.discount_value)};setPromoFeedback(`${code} berhasil digunakan! Kamu hemat ${money(discountNow())}.`,"success");renderCart();saveCheckoutState()}catch(err){appliedPromo=null;setPromoFeedback(err.message||"Kode promo tidak dapat digunakan.","error");renderCart()}finally{btn.disabled=false;btn.textContent="Apply"}});
+$("#applyPromo").addEventListener("click",async()=>{if(selectedBackpackReward){setPromoFeedback("Reward My Backpack tidak dapat digabung dengan kode promo.","error");return;}const code=$("#promoInput").value.trim().toUpperCase();if(!code){setPromoFeedback("Masukkan kode promo terlebih dahulu.","error");return}if(!cartCount()){setPromoFeedback("Isi keranjang dulu sebelum memakai promo.","error");return}if(!supabaseReady()){setPromoFeedback("Promo belum aktif: database belum disambungkan. Admin perlu menyelesaikan setup Supabase.","error");return}const btn=$("#applyPromo");btn.disabled=true;btn.textContent="Checking…";try{const result=await rpc("preview_promo",{p_code:code,p_subtotal:subtotalNow()});if(!result.valid)throw new Error(result.message||"Kode promo tidak valid atau sudah tidak berlaku.");appliedPromo={code,discount_type:result.discount_type,discount_value:Number(result.discount_value)};setPromoFeedback(`${code} berhasil digunakan! Kamu hemat ${money(discountNow())}.`,"success");renderCart();saveCheckoutState()}catch(err){appliedPromo=null;setPromoFeedback(err.message||"Kode promo tidak dapat digunakan.","error");renderCart()}finally{btn.disabled=false;btn.textContent="Apply"}});
 $("#promoInput").addEventListener("input",()=>{if(appliedPromo){appliedPromo=null;renderCart()}saveCheckoutState()});
 $("#checkoutForm").addEventListener("input",saveCheckoutState);
 $("#checkoutForm").addEventListener("change",saveCheckoutState);
@@ -716,7 +753,7 @@ $("#checkoutForm").addEventListener("submit",async e=>{
   $("#checkoutStatus").textContent="Mencatat pesanan sebelum membuka WhatsApp…";
   try{
     await saveCheckoutAddressIfRequested(data);
-    const result=await rpc(memberSession?"create_member_order_with_promo":"create_order_with_promo",{
+    const result=await rpc(memberSession?(selectedBackpackReward?"create_member_order_with_backpack_reward":"create_member_order_with_promo"):"create_order_with_promo",{
       p_customer_name:String(data.get("customerName")).trim(),
       p_customer_phone:String(data.get("customerPhone")).trim(),
       p_customer_address:address,
@@ -728,12 +765,14 @@ $("#checkoutForm").addEventListener("submit",async e=>{
       p_shipping_carrier:carrier,
       p_payment_proof_path:null,
       p_payment_method:document.querySelector('input[name="paymentMethod"]:checked')?.value||"qris",
-      p_scheduled_time:type==="out_of_town"?null:(data.get("scheduledTime")||null)
+      p_scheduled_time:type==="out_of_town"?null:(data.get("scheduledTime")||null),
+      ...(memberSession&&selectedBackpackReward?{p_backpack_reward_id:Number(selectedBackpackReward.id)}:{})
     });
     if(!result.success)throw new Error(result.message||"Pesanan belum berhasil dicatat.");
     const fulfillmentLabel=type==="pickup"?"Self pickup":type==="out_of_town"?"Pengiriman luar kota ("+(carrier==="jnt"?"J&T":"Shopee")+")":"Delivery lokal (gratis ongkir)";
     const itemLines=products.filter(p=>cart[p.id]).map(p=>"- "+p.name+" x"+cart[p.id]+" = "+money(p.price*cart[p.id]));
     const paymentMethod=document.querySelector('input[name="paymentMethod"]:checked')?.value||"qris";
+    const zeroCookieTotal=Number(result.total)===0;
     const msg=[
       "Halo DalBbang! Aku MoonBbie, mau konfirmasi pesanan.",
       "Order ID: "+result.order_code,
@@ -742,19 +781,21 @@ $("#checkoutForm").addEventListener("submit",async e=>{
       (type==="out_of_town"?"Tanggal pengiriman: ":"Tanggal "+(type==="pickup"?"pengambilan: ":"pengantaran: "))+data.get("scheduledDate"),
       ...(type==="out_of_town"?[]:[(type==="pickup"?"Jam pengambilan: ":"Jam pengantaran: ")+data.get("scheduledTime")]),
       "Metode: "+fulfillmentLabel,
-      "Pembayaran: "+(paymentMethod==="cash"?"Cash (bayar saat pickup/delivery lokal)":"QRIS (menunggu verifikasi)"),
+      "Pembayaran: "+(zeroCookieTotal?"Tidak ada pembayaran cookies (100% ditanggung reward My Backpack)":paymentMethod==="cash"?"Cash (bayar saat pickup/delivery lokal)":"QRIS (menunggu verifikasi)"),
       ...(address?["Alamat: "+address]:[]),
       ...(type==="pickup"?["Lokasi pickup: https://maps.app.goo.gl/5GjiQ2cvMRT4oFPK8"]:[]),
+      ...(selectedBackpackReward?["Moon Shop Reward: "+(selectedBackpackReward.selected_product_name||"Free Cookie")+" (1 pcs gratis)"]:[]),
       "Pesanan:",...itemLines,
       "Subtotal: "+money(result.subtotal),
       ...(Number(result.discount)>0?["Diskon: -"+money(result.discount)]:[]),
       "Total pembayaran cookies: "+money(result.total),
       "Status pesanan: Menunggu konfirmasi admin.",
-      ...(paymentMethod==="qris"?["Status pembayaran: Menunggu verifikasi.","Aku akan melampirkan screenshot bukti pembayaran QRIS di chat ini."]:["Status pembayaran: Cash / Belum Dibayar."])
+      ...(zeroCookieTotal?["Total cookies Rp0 karena menggunakan reward My Backpack.",...(type==="out_of_town"?["Ongkir luar kota dikonfirmasi terpisah oleh admin."]:[])]:paymentMethod==="qris"?["Status pembayaran: Menunggu verifikasi.","Aku akan melampirkan screenshot bukti pembayaran QRIS di chat ini."]:["Status pembayaran: Cash / Belum Dibayar."])
     ].join("\n");
     const wa="https://wa.me/"+(config.whatsappNumber||"").replace(/\D/g,"")+"?text="+encodeURIComponent(msg);
-    $("#checkoutStatus").textContent="Pesanan "+result.order_code+" berhasil dicatat. Membuka WhatsApp DalBbang… "+(paymentMethod==="qris"?"Lampirkan screenshot bukti pembayaran QRIS di chat.":"Admin akan mengonfirmasi pesanan cash.");
+    $("#checkoutStatus").textContent="Pesanan "+result.order_code+" berhasil dicatat. Membuka WhatsApp DalBbang… "+(zeroCookieTotal?"Total cookie Rp0 karena reward My Backpack. Admin akan mengonfirmasi pesanan.":paymentMethod==="qris"?"Lampirkan screenshot bukti pembayaran QRIS di chat.":"Admin akan mengonfirmasi pesanan cash.");
     submittedOrder={order_code:result.order_code,created_at:new Date().toISOString(),payment_method:paymentMethod};
+    selectedBackpackReward=null;selectedBackpackRewardId=null;
     saveCheckoutState();
     submit.disabled=true;submit.textContent="Pesanan sudah tercatat";
     $("#newOrderButton").hidden=false;
@@ -797,12 +838,12 @@ async function loadHomepageCommunityWall(){
 }
 
 $("#newOrderButton")?.addEventListener("click",startFreshOrder);
-$("#menuToggle").addEventListener("click",()=>{const opened=$("#nav").classList.toggle("nav-open");$("#menuToggle").setAttribute("aria-expanded",String(opened))});$("#nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("#nav").classList.remove("nav-open");$("#menuToggle").setAttribute("aria-expanded","false")}));document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});$("#year").textContent=new Date().getFullYear();async function loadInventory(){try{products.forEach(p=>p.active=false);const rows=await rpc("public_product_inventory",{});(rows||[]).forEach(row=>{const p=products.find(x=>x.id===row.id);if(p){p.stock=row.stock===null?null:Number(row.stock);p.active=row.active!==false;}});inventoryReady=true;renderProducts()}catch(e){products.forEach(p=>p.active=true);console.warn("Inventory not loaded; storefront will use catalog defaults.",e);renderProducts()}}
+$("#menuToggle").addEventListener("click",()=>{const opened=$("#nav").classList.toggle("nav-open");$("#menuToggle").setAttribute("aria-expanded",String(opened))});$("#nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("#nav").classList.remove("nav-open");$("#menuToggle").setAttribute("aria-expanded","false")}));document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});$("#year").textContent=new Date().getFullYear();async function loadInventory(){try{products.forEach(p=>p.active=false);const rows=await rpc("public_product_inventory",{});(rows||[]).forEach(row=>{const p=products.find(x=>x.id===row.id);if(p){p.stock=row.stock===null?null:Number(row.stock);p.active=row.active!==false;}});inventoryReady=true;renderProducts();populateMoonShopCookieOptions()}catch(e){products.forEach(p=>p.active=true);console.warn("Inventory not loaded; storefront will use catalog defaults.",e);renderProducts();populateMoonShopCookieOptions()}}
 updatePickupTimeLimit();
 restoreMemberSession();
 handleMemberEmailReturn();
 handleMemberRecoveryReturn();
 restoreOAuthSession();
-if(!supabaseReady())setPromoFeedback("Promo code akan aktif setelah database Supabase disambungkan.");renderProducts();renderCart();updateFulfillmentFields();loadInventory();loadHomepageCommunityWall();
+if(!supabaseReady())setPromoFeedback("Promo code akan aktif setelah database Supabase disambungkan.");renderProducts();renderCart();populateMoonShopCookieOptions();updateFulfillmentFields();loadInventory();loadHomepageCommunityWall();
 
 document.addEventListener('DOMContentLoaded',loadApprovedProductReviewSummaries);

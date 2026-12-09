@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3.2.3-hotfix2a">
+  <link rel="stylesheet" href="styles.css?v=3.2.3-hotfix2b">
 </head>
 <body>
   <div class="announcement">A little happiness is baking for you ♡</div>
@@ -86,9 +86,11 @@
             <small>MOON REWARD · AVAILABLE</small>
             <h3>Free Cookie</h3>
             <p>Choose one regular cookie of your choice, while stock lasts.</p>
-            <strong>500 Moon Points</strong>
+            <strong>150 Moon Points</strong>
           </div>
-          <button type="button" class="checkout-button" id="redeemMoonCookie">Redeem Reward</button>
+          <label class="moonshop-cookie-label" for="moonShopCookieSelect">Choose your cookie</label>
+          <select id="moonShopCookieSelect" class="moonshop-cookie-select" aria-label="Pilih cookie untuk ditukar"><option value="">Memuat pilihan cookie...</option></select>
+          <button type="button" class="checkout-button" id="redeemMoonCookie">Redeem for 150 MP</button>
           <p id="moonShopMemberMessage" class="member-message" aria-live="polite"></p>
         </article>
         <aside class="home-moonshop-coming"><span>✦</span><b>More little treats</b><small>Coming Soon</small></aside>
@@ -160,7 +162,7 @@
     </div>
     <div id="memberAccountView" hidden>
       <div class="member-points-card"><small>MOONBBIES POINTS</small><strong id="memberPointsBalance">0 MP</strong><span id="memberWelcome">Welcome, MoonBbie!</span></div>
-      <p class="member-intro">Kumpulkan 1 Moon Point setiap Rp1.000 transaksi setelah pembayaran dikonfirmasi admin. Reward belum dibuka.</p>
+      <p class="member-intro">Kumpulkan Moon Points dari setiap transaksi terverifikasi, lalu tukarkan reward favoritmu di Moon Shop.</p>
       <div class="member-account-tabs" role="tablist" aria-label="Pengaturan akun">
         <button type="button" class="active" data-account-tab="orders">My Orders</button>
         <button type="button" data-account-tab="profile">Profile</button>
@@ -169,6 +171,7 @@
         <button type="button" data-account-tab="points">Moon Points</button>
         <button type="button" data-account-tab="wishlist">My Wishlist</button>
         <button type="button" data-account-tab="reviews">My Reviews</button>
+        <button type="button" data-account-tab="backpack">My Backpack</button>
       </div>
       <section class="member-account-panel" data-account-panel="orders">
         <h3>My Orders</h3><div id="memberOrders"><p>Memuat pesanan...</p></div>
@@ -215,6 +218,11 @@
         <p class="member-intro">Cookies yang kamu simpan, supaya gampang ditemukan lagi.</p>
         <div id="memberWishlist" class="wishlist-list"><p>Memuat wishlist...</p></div>
       </section>
+      <section class="member-account-panel" data-account-panel="backpack" hidden>
+        <h3>My Backpack 🎒</h3>
+        <p class="member-intro">Reward yang sudah disetujui Admin tersimpan di sini dan bisa digunakan saat checkout. Refresh atau login dari perangkat lain tidak akan menghapusnya.</p>
+        <div id="memberBackpackItems"><p>Memuat reward...</p></div>
+      </section>
       <section class="member-account-panel" data-account-panel="reviews" hidden>
         <h3>My Reviews ★</h3>
         <p class="member-intro">Bagikan pengalamanmu setelah pesanan selesai dan pembayaran terverifikasi.</p>
@@ -251,7 +259,7 @@
       <div id="shippingField" hidden><label>Ekspedisi luar kota<select name="shippingCarrier" id="shippingCarrier"><option value="jnt">J&T Express</option><option value="shopee">Shopee</option></select></label><div class="choice-info"><p>Ongkir luar kota akan dikonfirmasi admin setelah alamat diperiksa. Pembayaran ongkir dilakukan terpisah.</p><a id="shippingLink" href="https://jet.co.id/rates" target="_blank" rel="noopener">Cek tarif J&T ↗</a></div></div>
       <label>Catatan pesanan <span class="optional">(opsional)</span><textarea name="orderNote" rows="2" placeholder="Patokan alamat atau request tambahan"></textarea></label>
       <section class="promo-box" aria-label="Promo code"><p class="eyebrow">A LITTLE EXTRA HAPPINESS</p><h4>Have a promo code?</h4><div class="promo-entry"><input id="promoInput" type="text" placeholder="Masukkan kode promo" autocomplete="off" maxlength="40"><button type="button" id="applyPromo">Apply</button></div><p class="promo-feedback" id="promoFeedback" role="status">Masukkan kode promo yang kamu punya.</p></section>
-      <div class="checkout-breakdown"><div><span>Subtotal cookies</span><strong id="checkoutSubtotal">Rp0</strong></div><div id="discountRow" hidden><span>Diskon promo</span><strong id="discountAmount">−Rp0</strong></div><div class="grand-total"><span>Total cookies</span><strong id="checkoutTotal">Rp0</strong></div><p class="moon-points-potential" id="moonPointsPotential" aria-live="polite">🌙 Potensi Moon Points akan dihitung dari total pesanan.</p></div>
+      <div class="checkout-breakdown"><div><span>Subtotal cookies</span><strong id="checkoutSubtotal">Rp0</strong></div><div id="discountRow" hidden><span id="discountLabel">Diskon promo</span><strong id="discountAmount">−Rp0</strong></div><p id="checkoutRewardNote" class="checkout-reward-note" hidden></p><div class="grand-total"><span>Total cookies</span><strong id="checkoutTotal">Rp0</strong></div><p class="moon-points-potential" id="moonPointsPotential" aria-live="polite">🌙 Potensi Moon Points akan dihitung dari total pesanan.</p></div>
       <section class="payment-box"><p class="eyebrow">PAYMENT TIME</p><h4>Pilih metode pembayaran</h4>
         <label class="payment-choice"><input type="radio" name="paymentMethod" value="qris" checked><span><b>QRIS</b><small>Scan dan bayar melalui mobile banking atau e-wallet.</small></span></label>
         <label class="payment-choice" id="cashChoice"><input type="radio" name="paymentMethod" value="cash"><span><b>Cash</b><small>Bayar saat self pickup atau delivery lokal.</small></span></label>
@@ -264,6 +272,6 @@
     </form>
   </aside>
   <button class="floating-cart" id="floatingCart" aria-label="Buka keranjang">♡ <span>Basket</span><b id="floatingCartCount">0</b></button>
-  <script src="products.js?v=2.3.3"></script><script src="config.js?v=2.3.3"></script><script src="script.js?v=3.2.3-hotfix2a"></script>
+  <script src="products.js?v=2.3.3"></script><script src="config.js?v=2.3.3"></script><script src="script.js?v=3.2.3-hotfix2b"></script>
 </body>
 </html>

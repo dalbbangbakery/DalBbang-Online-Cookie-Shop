@@ -353,3 +353,22 @@ body.cart-scroll-locked{position:fixed!important;left:0;right:0;width:100%;overf
 .home-moonshop-coming small{font-size:12px;letter-spacing:.12em;text-transform:uppercase}
 .home-moonshop-history{margin-top:18px}
 @media(max-width:650px){.home-moonshop-content{grid-template-columns:1fr}.home-moonshop-reward{grid-template-columns:76px 1fr;padding:14px}.home-moonshop-cookie{font-size:38px}.home-moonshop-reward-copy h3{font-size:20px}.review-star{font-size:34px}}
+
+/* DalBbang v3.2.3 Hotfix 2B — My Backpack and persistent rewards */
+.moonshop-cookie-label{grid-column:1/-1;font-size:13px;font-weight:700;color:#60472e;margin-top:4px}
+.moonshop-cookie-select{grid-column:1/-1;width:100%;min-width:0;padding:13px 14px;border:1px solid #dfd2bf;border-radius:12px;background:#fffdf9;color:#49351f;font:inherit}
+.home-moonshop-reward>.moonshop-cookie-select,.home-moonshop-reward>.moonshop-cookie-label{grid-column:1/-1}
+.backpack-reward-card{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:start;padding:16px;margin:12px 0;border:1px solid var(--line);border-radius:17px;background:#fffdf9}
+.backpack-reward-icon{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;background:#f3e7d5;font-size:36px}
+.backpack-reward-copy{display:grid;gap:6px;min-width:0}
+.backpack-reward-copy>strong{color:#8e6329}
+.backpack-reward-copy>small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.backpack-status{justify-self:start;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800}
+.backpack-status.ready{background:#e7f2df;color:#557a3e}
+.backpack-status.used{background:#eee9e2;color:#766b5d}
+.backpack-reward-copy .checkout-button{margin-top:5px;max-width:220px}
+.backpack-empty{padding:30px 18px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--muted)}
+.backpack-empty span{display:block;font-size:36px;margin-bottom:8px}
+.backpack-empty b{color:var(--ink)}
+.checkout-reward-note{padding:10px 12px;margin:8px 0;border-radius:10px;background:#f4ead8;color:#76501c;font-size:13px;line-height:1.5}
+@media(max-width:520px){.backpack-reward-card{grid-template-columns:58px minmax(0,1fr);padding:12px}.backpack-reward-icon{font-size:28px}.backpack-reward-copy .checkout-button{width:100%;max-width:none}.home-moonshop-reward>.checkout-button{width:100%}}
