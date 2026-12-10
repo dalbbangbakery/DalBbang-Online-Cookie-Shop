@@ -176,7 +176,7 @@ async function loadMembershipProgress(){
   const quarterLabel=`Q${period.quarter} ${period.year}`;
   const nextQuarter=period.quarter===4?1:period.quarter+1,nextYear=period.quarter===4?period.year+1:period.year;
   const nextQuarterLabel=`Q${nextQuarter} ${nextYear}`;
-  const badge=$("#memberMembershipBadge");if(badge)badge.textContent=`${quarterLabel} → ${nextQuarterLabel} PREVIEW`;
+  const badge=$("#memberMembershipBadge");if(badge)badge.textContent=`${quarterLabel} → ${nextQuarterLabel}`;
   if(levelEl)levelEl.textContent=current.name;
   if(progressEl)progressEl.textContent=next?`Transaksi terverifikasi pada ${quarterLabel} menentukan tier ${nextQuarterLabel}. Target berikutnya: ${next.name}.`:`Kamu mencapai tier tertinggi berdasarkan transaksi ${quarterLabel}.`;
   if(emblem)emblem.textContent=current.emblem;
@@ -191,7 +191,7 @@ async function loadMembershipProgress(){
   if(next){$("#memberMembershipNextName").textContent=next.name;$("#memberMembershipRemaining").textContent=money(Math.max(0,next.threshold-spend))+" lagi";$("#memberMembershipNextBenefits").textContent="Moon Points multiplier "+next.multiplier.toLocaleString("id-ID")+"x";}
   $("#memberMembershipBenefits").innerHTML=current.benefits.map(x=>"<li>"+escAdmin(x)+"</li>").join("");
   $("#memberMembershipNextBenefitsList").innerHTML=(next?next.benefits:["Seluruh benefit tier tertinggi"]).map(x=>"<li>"+escAdmin(x)+"</li>").join("");
-  $("#memberMembershipDataNote").textContent=`Ini adalah preview tier ${nextQuarterLabel} berdasarkan transaksi dengan pembayaran terverifikasi selama ${quarterLabel} (${period.startDate} sampai sebelum ${period.endDate}, WIB). Tier resmi diperbarui oleh Membership Engine setelah kuartal ini ditutup.`;
+  $("#memberMembershipDataNote").textContent=`Perhitungan tier ${nextQuarterLabel} berdasarkan transaksi dengan pembayaran terverifikasi selama ${quarterLabel} (${period.startDate} sampai sebelum ${period.endDate}, WIB). Tier resmi diperbarui oleh Membership Engine setelah kuartal ini ditutup.`;
  }catch(err){
   $("#memberMembershipDataNote").textContent="Progress membership belum dapat dimuat: "+(err.message||"coba lagi nanti");
  }
