@@ -143,21 +143,45 @@ const MEMBERSHIP_TIERS=[
  {key:"half_moon",name:"Half Moon",threshold:750000,multiplier:1.5,emblem:"◐",benefits:["Moon Points multiplier 1.5x","Birthday Free Cookie"]},
  {key:"full_moon",name:"Full Moon",threshold:1500000,multiplier:2,emblem:"●",benefits:["Moon Points multiplier 2.0x","Birthday Free Cookie"]}
 ];
+function getJakartaQuarterWindow(){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit"}).formatToParts(new Date());
+ const year=Number(parts.find(p=>p.type==="year").value),month=Number(parts.find(p=>p.type==="month").value);
+ const quarter=Math.floor((month-1)/3)+1,startMonth=(quarter-1)*3+1;
+ const pad=n=>String(n).padStart(2,"0");
+ const startDate=`${year}-${pad(startMonth)}-01`;
+ const endYear=startMonth===10?year+1:year,endMonth=startMonth===10?1:startMonth+3;
+ const endDate=`${endYear}-${pad(endMonth)}-01`;
+ return {year,quarter,startDate,endDate,startIso:`${startDate}T00:00:00+07:00`,endIso:`${endDate}T00:00:00+07:00`};
+}
 async function loadMembershipProgress(){
- const ids=["memberLifetimeSpend","memberMembershipLevel","memberMembershipProgress","memberMembershipProgressFill","memberMembershipProgressBar","memberMembershipProgressStart","memberMembershipProgressTarget","memberMembershipNextName","memberMembershipRemaining","memberMembershipNextBenefits","memberMembershipBenefits","memberMembershipNextBenefitsList","memberMembershipEmblem","memberMembershipDataNote","memberMembershipNextTier"];
+ const ids=["memberLifetimeSpend","memberMembershipLevel","memberMembershipProgress","memberMembershipProgressFill","memberMembershipProgressBar","memberMembershipProgressStart","memberMembershipProgressTarget","memberMembershipNextName","memberMembershipRemaining","memberMembershipNextBenefits","memberMembershipBenefits","memberMembershipNextBenefitsList","memberMembershipEmblem","memberMembershipDataNote","memberMembershipNextTier","memberMembershipBadge"];
  if(!memberSession?.user?.id||!$("#memberLifetimeSpend"))return;
  try{
-  const r=await memberApi("/rest/v1/orders?select=total,payment_status,order_status&member_user_id=eq."+encodeURIComponent(memberSession.user.id)+"&payment_status=eq.verified&order=created_at.asc&limit=2000");
-  const rows=await r.json();if(!r.ok)throw new Error(rows.message||"Lifetime spending belum dapat dimuat.");
-  const spend=rows.filter(o=>!/[cancelled|canceled|rejected|refunded]/i.test(String(o.order_status||""))).reduce((sum,o)=>sum+Math.max(0,Number(o.total)||0),0);
+  const period=getJakartaQuarterWindow();
+  const params=new URLSearchParams({
+   select:"total,payment_status,order_status,created_at",
+   member_user_id:"eq."+memberSession.user.id,
+   payment_status:"eq.verified",
+   created_at:"gte."+period.startIso,
+   and:"(created_at.lt."+period.endIso+")",
+   order:"created_at.asc",
+   limit:"2000"
+  });
+  const r=await memberApi("/rest/v1/orders?"+params.toString());
+  const rows=await r.json();if(!r.ok)throw new Error(rows.message||"Quarterly spending belum dapat dimuat.");
+  const spend=rows.filter(o=>!/(cancelled|canceled|rejected|refunded)/i.test(String(o.order_status||""))).reduce((sum,o)=>sum+Math.max(0,Number(o.total)||0),0);
   const tierIndex=MEMBERSHIP_TIERS.reduce((idx,t,i)=>spend>=t.threshold?i:idx,0);
   const current=MEMBERSHIP_TIERS[tierIndex],next=MEMBERSHIP_TIERS[tierIndex+1]||null;
   const levelEl=$("#memberMembershipLevel"),progressEl=$("#memberMembershipProgress"),emblem=$("#memberMembershipEmblem");
+  const quarterLabel=`Q${period.quarter} ${period.year}`;
+  const nextQuarter=period.quarter===4?1:period.quarter+1,nextYear=period.quarter===4?period.year+1:period.year;
+  const nextQuarterLabel=`Q${nextQuarter} ${nextYear}`;
+  const badge=$("#memberMembershipBadge");if(badge)badge.textContent=`${quarterLabel} → ${nextQuarterLabel} PREVIEW`;
   if(levelEl)levelEl.textContent=current.name;
-  if(progressEl)progressEl.textContent=next?"Terus kumpulkan lifetime spending untuk mencapai "+next.name+".":"Kamu sudah mencapai membership tertinggi.";
+  if(progressEl)progressEl.textContent=next?`Transaksi terverifikasi pada ${quarterLabel} menentukan tier ${nextQuarterLabel}. Target berikutnya: ${next.name}.`:`Kamu mencapai tier tertinggi berdasarkan transaksi ${quarterLabel}.`;
   if(emblem)emblem.textContent=current.emblem;
   $("#memberLifetimeSpend").textContent=money(spend);
-  const start= current.threshold, end=next?next.threshold:current.threshold;
+  const start=current.threshold,end=next?next.threshold:current.threshold;
   const progress=next?Math.max(0,Math.min(100,((spend-start)/(end-start))*100)):100;
   $("#memberMembershipProgressFill").style.width=progress+"%";
   $("#memberMembershipProgressBar").setAttribute("aria-valuenow",String(Math.round(progress)));
@@ -167,7 +191,7 @@ async function loadMembershipProgress(){
   if(next){$("#memberMembershipNextName").textContent=next.name;$("#memberMembershipRemaining").textContent=money(Math.max(0,next.threshold-spend))+" lagi";$("#memberMembershipNextBenefits").textContent="Moon Points multiplier "+next.multiplier.toLocaleString("id-ID")+"x";}
   $("#memberMembershipBenefits").innerHTML=current.benefits.map(x=>"<li>"+escAdmin(x)+"</li>").join("");
   $("#memberMembershipNextBenefitsList").innerHTML=(next?next.benefits:["Seluruh benefit tier tertinggi"]).map(x=>"<li>"+escAdmin(x)+"</li>").join("");
-  $("#memberMembershipDataNote").textContent="Ini adalah preview tier berdasarkan total pesanan dengan pembayaran terverifikasi, bukan perubahan membership production. Refund dan chargeback akan direkonsiliasi melalui Membership Engine sebelum tier dan multiplier diperbarui.";
+  $("#memberMembershipDataNote").textContent=`Ini adalah preview tier ${nextQuarterLabel} berdasarkan transaksi dengan pembayaran terverifikasi selama ${quarterLabel} (${period.startDate} sampai sebelum ${period.endDate}, WIB). Tier resmi diperbarui oleh Membership Engine setelah kuartal ini ditutup.`;
  }catch(err){
   $("#memberMembershipDataNote").textContent="Progress membership belum dapat dimuat: "+(err.message||"coba lagi nanti");
  }
