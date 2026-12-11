@@ -807,9 +807,24 @@ scheduledTimeInput.addEventListener("change",()=>{updatePickupTimeLimit();saveCh
 updatePickupTimeLimit();
 const qrisImage=$("#qrisImage");
 function enableCheckout(){updatePaymentMethod()}
+function handleQrisImageError(){
+  if(document.querySelector('input[name="paymentMethod"]:checked')?.value==="qris"){
+    $("#submitOrder").disabled=true;
+    $("#submitOrder").textContent="QRIS belum dapat dimuat";
+    $("#checkoutStatus").textContent="Gambar QRIS belum berhasil dimuat. Muat ulang halaman atau hubungi admin DalBbang.";
+  }
+}
 qrisImage.addEventListener("load",enableCheckout);
-qrisImage.addEventListener("error",()=>{if(document.querySelector('input[name="paymentMethod"]:checked')?.value==="qris"){$("#submitOrder").disabled=true;$("#submitOrder").textContent="QRIS belum dapat dimuat";$("#checkoutStatus").textContent="Gambar QRIS belum berhasil dimuat. Muat ulang halaman atau hubungi admin DalBbang.";}});
-if(qrisImage.complete && qrisImage.naturalWidth)enableCheckout();
+qrisImage.addEventListener("error",handleQrisImageError);
+// Always synchronize the checkout UI with the restored/default radio selection.
+// Previously this only ran after the QR image's load event, leaving the button
+// stale (sometimes showing the Cash action while QRIS was selected).
+updatePaymentMethod();
+if(qrisImage.complete){
+  if(qrisImage.naturalWidth)enableCheckout();
+  else handleQrisImageError();
+}
+window.addEventListener("pageshow",enableCheckout);
 $("#checkoutForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!memberSession&&!guestReminderConfirmed){openGuestReminder();return;}
