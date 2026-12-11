@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="b2b.css?v=1.0.0">
+  <link rel="stylesheet" href="b2b.css?v=1.1.0">
 </head>
 <body class="b2b-page">
   <header class="site-header b2b-header">
@@ -20,7 +20,7 @@
       <a href="./index.html#cookies">Shop</a>
       <a href="#top" class="active" aria-current="page">B2B Partnership</a>
       <a href="./index.html#story">About Us</a>
-      <a href="#contact">Contact</a>
+      <a href="#partner-portal">Partner Login</a><a href="#contact">Contact</a>
     </nav>
   </header>
 
@@ -32,8 +32,8 @@
         <h1>A Better Cookie Experience for Your Business.</h1>
         <p class="hero-lead">Premium cookies with unique flavors, consistent quality, and business-friendly pricing.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="#inquiry">Become a Business Partner <span>→</span></a>
-          <a class="button button-outline" href="#inquiry" data-pricelist>♢ &nbsp;View Pricelist</a>
+          <a class="button button-primary" href="#inquiry">Register as a Business Partner <span>→</span></a>
+          <a class="button button-outline" href="#partner-portal" data-pricelist>♢ &nbsp;View Pricelist</a>
         </div>
         <p class="hero-footnote">A little happiness, served at your counter.</p>
       </div>
@@ -89,7 +89,7 @@
       <div class="product-mascot product-bbang"><img src="./assets/bbang.webp" alt="Bbang"></div>
       <div class="product-mascot product-dal"><img src="./assets/dal.webp" alt="Dal"></div>
       <div class="b2b-product-grid" id="b2bProductGrid" aria-live="polite"></div>
-      <div class="products-cta"><a class="button button-primary" href="#inquiry">Ask for Wholesale Pricelist <span>→</span></a></div>
+      <div class="products-cta"><a class="button button-primary" href="#inquiry">View Partner Pricelist <span>→</span></a></div>
     </section>
 
     <!-- DESIGN 04: partnership call to action -->
@@ -120,9 +120,46 @@
           <div><span>♧</span><b>Custom Co-Branded<br>Packaging*</b></div>
         </div>
         <div class="partnership-actions">
-          <a class="button button-primary" href="#inquiry">Become a Business Partner <span>→</span></a>
-          <a class="button button-outline" href="#inquiry" data-pricelist>▤ &nbsp;View Pricelist</a>
+          <a class="button button-primary" href="#inquiry">Register as a Business Partner <span>→</span></a>
+          <a class="button button-outline" href="#partner-portal" data-pricelist>▤ &nbsp;View Pricelist</a>
           <small>*For cafe-exclusive partnership.</small>
+        </div>
+      </div>
+    </section>
+
+
+    <section class="partner-portal section-shell" id="partner-portal">
+      <div class="section-intro">
+        <p class="eyebrow">EXCLUSIVE BUSINESS PARTNER AREA</p>
+        <h2>Partner <em>Portal</em></h2>
+        <p>Login untuk melihat harga wholesale yang disepakati, membuat pesanan, dan memantau status pesanan bisnis.</p>
+      </div>
+      <div class="portal-card" id="partnerLoginView">
+        <h3>Business Partner Login</h3>
+        <form id="partnerLoginForm" class="portal-form">
+          <label>Email<input name="email" type="email" autocomplete="username" required placeholder="Email terdaftar"></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Password"></label>
+          <button class="button button-primary" type="submit">Login Partner</button>
+          <p class="form-status" id="partnerLoginStatus" role="status"></p>
+        </form>
+        <p class="portal-footnote">Belum menjadi partner? Gunakan formulir pendaftaran di bagian bawah halaman ini.</p>
+      </div>
+      <div class="portal-card" id="partnerDashboard" hidden>
+        <div class="portal-heading"><div><p class="eyebrow">DALBBANG BUSINESS PARTNER</p><h3 id="partnerWelcome">Welcome</h3><p id="partnerBusinessName"></p></div><button class="button button-outline" id="partnerLogout" type="button">Logout</button></div>
+        <div id="partnerPending" class="portal-notice" hidden>Pengajuan akun masih menunggu persetujuan admin. Pricelist dan pemesanan akan terbuka setelah akun disetujui.</div>
+        <div id="partnerRejected" class="portal-notice" hidden>Pengajuan belum disetujui. Hubungi tim DalBbang untuk informasi lebih lanjut.</div>
+        <div id="partnerApprovedArea" hidden>
+          <div class="portal-heading"><div><h3>Wholesale Pricelist</h3><p>Harga sesuai kesepakatan bisnis yang ditetapkan DalBbang.</p></div><span class="partner-status">APPROVED</span></div>
+          <div id="partnerPriceList" class="partner-price-list"></div>
+          <form id="partnerOrderForm" class="portal-order-form">
+            <h3>Buat Pesanan B2B</h3>
+            <div id="partnerOrderItems"></div>
+            <label>Catatan pesanan (opsional)<textarea name="notes" rows="3" maxlength="1500" placeholder="Jadwal pengiriman, permintaan khusus, dan lainnya"></textarea></label>
+            <div class="portal-total"><span>Estimasi total</span><strong id="partnerOrderTotal">Rp0</strong></div>
+            <button class="button button-primary" type="submit">Kirim Pesanan B2B</button>
+            <p class="form-status" id="partnerOrderStatus" role="status"></p>
+          </form>
+          <div class="partner-orders"><h3>Riwayat Pesanan</h3><div id="partnerOrders"></div></div>
         </div>
       </div>
     </section>
@@ -152,13 +189,17 @@
           <div class="inquiry-sticker">A sweet partnership starts here ♡</div>
         </div>
         <form class="inquiry-form" id="b2bInquiryForm">
-          <label>Business / Contact Name<input name="name" required maxlength="100" placeholder="Your name or business name"></label>
+          <label>Business Name<input name="name" required maxlength="100" placeholder="Your name or business name"></label>
+          <label>Contact Person<input name="contactName" required maxlength="100" placeholder="Person responsible for the partnership"></label>
+          <label>Email Login<input name="email" type="email" autocomplete="email" required placeholder="you@business.com"></label>
+          <label>Create Password<input name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="Minimum 8 characters"></label>
+          <label>WhatsApp Number<input name="phone" type="tel" required maxlength="40" placeholder="08xxxxxxxxxx"></label>
           <label>Business Type<select name="businessType" required><option value="">Choose your business type</option><option>Café / Coffee Shop</option><option>Restaurant</option><option>Retail / Reseller</option><option>Corporate / Event</option><option>Other</option></select></label>
           <label>City / Location<input name="location" required maxlength="120" placeholder="Where is your business located?"></label>
           <label>Estimated Order Volume<select name="volume" required><option value="">Choose estimated volume</option><option>Under 50 cookies / month</option><option>50–100 cookies / month</option><option>100–300 cookies / month</option><option>300+ cookies / month</option><option>Not sure yet</option></select></label>
           <label>Tell us what you need <span>(optional)</span><textarea name="notes" rows="3" maxlength="800" placeholder="Flavor preferences, target launch date, co-branding, or other questions..."></textarea></label>
           <button class="button button-primary submit-inquiry" type="submit">Send Partnership Inquiry <span>→</span></button>
-          <small class="form-note">This form opens WhatsApp with your inquiry details. No information is sent until you press Send in WhatsApp.</small>
+          <small class="form-note">Form ini membuat akun partner dan mengirim pengajuan untuk ditinjau admin. Akses pricelist dan pemesanan aktif setelah disetujui.</small>
           <p class="form-status" id="b2bFormStatus" role="status"></p>
         </form>
       </div>
@@ -175,6 +216,6 @@
   <script src="config.js?v=3.3.0"></script>
   <script src="products.js?v=3.3.0"></script>
   <script src="responsive-nav.js"></script>
-  <script src="b2b.js?v=1.0.0"></script>
+  <script src="b2b.js?v=1.1.0"></script>
 </body>
 </html>
