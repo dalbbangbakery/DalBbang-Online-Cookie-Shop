@@ -35,6 +35,26 @@
     const el = $('#' + id); if (el) { el.textContent = message; el.style.color = bad ? '#a33220' : ''; }
   }
 
+  const paymentAccounts = [
+    { bank: 'SeaBank', number: '901110494572', holder: 'M. Rafli Alamsyah Ratu' },
+    { bank: 'blu by BCA Digital', number: '000124844392', holder: 'M. Rafli Alamsyah Ratu' }
+  ];
+  function paymentInstructions(orderCode, total) {
+    const phone = String(cfg.whatsappNumber || '').replace(/\\D/g, '');
+    const message = `Halo DalBbang, saya ingin mengirim bukti transfer untuk pesanan B2B ${orderCode}. Total: ${money(total)}.`;
+    const waLink = phone
+      ? `<a class="b2b-payment-whatsapp" href="https://wa.me/${phone}?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">Kirim bukti transfer via WhatsApp</a>`
+      : `<p class="b2b-payment-help">Kirim bukti transfer ke WhatsApp resmi DalBbang dengan mencantumkan kode pesanan ${esc(orderCode)}.</p>`;
+    return `<section class="b2b-payment-box" aria-label="Instruksi pembayaran">
+      <h3>Instruksi Pembayaran</h3>
+      <p>Pesanan <strong>${esc(orderCode)}</strong> tercatat. Silakan transfer sebesar <strong>${money(total)}</strong> ke salah satu rekening resmi DalBbang berikut.</p>
+      <div class="b2b-payment-accounts">${paymentAccounts.map(account => `<div class="b2b-payment-account"><strong>${esc(account.bank)}</strong><b>${esc(account.number)}</b><span>a.n. ${esc(account.holder)}</span></div>`).join('')}</div>
+      <p class="b2b-payment-warning">Pembayaran hanya diterima melalui salah satu dari dua rekening di atas. Setelah transfer, kirim bukti pembayaran melalui WhatsApp DalBbang dan sertakan kode pesanan.</p>
+      ${waLink}
+      <small>Status pesanan: Menunggu Pembayaran. Pesanan diproses setelah pembayaran diverifikasi admin.</small>
+    </section>`;
+  }
+
   // Public-facing catalog keeps the approved five-design page intact.
   const grid = $('#b2bProductGrid');
   const bestSellers = new Set(['cookie-moonster','lemoonie-puff','lilac-halaya','smores-moon']);
@@ -151,9 +171,10 @@
   async function loadOrders() {
     const rows = await request('/rest/v1/b2b_orders?select=order_code,items,total,status,created_at,admin_note&partner_user_id=eq.' + encodeURIComponent(currentUser.id) + '&order=created_at.desc&limit=30');
     $('#partnerOrders').innerHTML = rows.length ? rows.map(order => `
-      <article class="partner-order-card"><strong>${esc(order.order_code || 'B2B Order')}</strong> · ${esc(order.status)}
+      <article class="partner-order-card"><strong>${esc(order.order_code || 'B2B Order')}</strong> · ${esc(order.status === 'pending_confirmation' ? 'Menunggu Pembayaran' : order.status)}
       <p>${new Date(order.created_at).toLocaleString('id-ID')} · ${money(order.total)}</p>
       <p>${(Array.isArray(order.items)?order.items:[]).map(item=>`${esc(item.name)} × ${Number(item.quantity)}`).join(' · ')}</p>
+      ${order.status === 'pending_confirmation' ? paymentInstructions(order.order_code || 'B2B Order', order.total) : ''}
       ${order.admin_note ? `<p>Catatan DalBbang: ${esc(order.admin_note)}</p>`:''}</article>`).join('') : '<p>Belum ada pesanan B2B.</p>';
   }
   $('#partnerLoginForm')?.addEventListener('submit', async event => {
@@ -171,21 +192,40 @@
   });
   $('#partnerOrderForm')?.addEventListener('submit', async event => {
     event.preventDefault();
-    const items=selectedItems(), button=event.currentTarget.querySelector('button[type="submit"]');
+    const form = event.currentTarget;
+    const items = selectedItems();
+    const button = form.querySelector('button[type="submit"]');
     if (!items.length) { setStatus('partnerOrderStatus','Pilih minimal satu produk dan jumlah pesanan.',true); return; }
     for (const item of items) {
       const row=priceRows.find(p=>p.product_id===item.product_id);
       if (item.quantity < 5 || item.quantity % 5 !== 0) { setStatus('partnerOrderStatus',`${row.product.name}: jumlah harus minimal 5 pcs dan kelipatan 5.`,true); return; }
       const tier=tierFor(item.quantity); if(!row[tier[1]]) { setStatus('partnerOrderStatus',`Harga ${tier[0]} untuk ${row.product.name} belum diatur admin.`,true); return; }
     }
-    const totalQty=items.reduce((sum,item)=>sum+item.quantity,0); if(totalQty<35){setStatus('partnerOrderStatus',`Minimum total pesanan adalah 35 pcs. Saat ini ${totalQty} pcs.`,true);return;}
-    button.disabled=true; setStatus('partnerOrderStatus','Mengirim pesanan...');
+    const totalQty=items.reduce((sum,item)=>sum+item.quantity,0);
+    if(totalQty<35){setStatus('partnerOrderStatus',`Minimum total pesanan adalah 35 pcs. Saat ini ${totalQty} pcs.`,true);return;}
+    const notes = String(new FormData(form).get('notes') || '');
+    button.disabled=true;
+    setStatus('partnerOrderStatus','Mengirim pesanan...');
     try {
-      const result=await request('/rest/v1/rpc/b2b_place_order',{method:'POST',body:{p_items:items,p_notes:String(new FormData(event.currentTarget).get('notes')||'')}});
-      setStatus('partnerOrderStatus',`Pesanan ${result.order_code} berhasil dikirim. Total ${money(result.total)}. Admin akan meninjau pesanan sebelum diproses.`);
-      event.currentTarget.reset(); $('#partnerOrderItems').querySelectorAll('input').forEach(input=>input.value='0'); cart={}; updateTotal(); await loadOrders();
-    } catch(error) { setStatus('partnerOrderStatus',error.message,true); }
-    finally { button.disabled=false; }
+      const result = await request('/rest/v1/rpc/b2b_place_order',{method:'POST',body:{p_items:items,p_notes:notes}});
+      // The RPC has committed the order. Clear the captured form safely, then show payment details.
+      form.reset();
+      $('#partnerOrderItems')?.querySelectorAll('input').forEach(input=>input.value='0');
+      cart={}; updateTotal();
+      const status = $('#partnerOrderStatus');
+      if (status) {
+        status.innerHTML = paymentInstructions(result.order_code, result.total);
+        status.style.color = '';
+      }
+      // A history refresh failure must not make a successfully-created order look like a failed checkout.
+      try { await loadOrders(); } catch (historyError) {
+        console.warn('B2B order saved, but order history could not refresh:', historyError);
+      }
+    } catch(error) {
+      setStatus('partnerOrderStatus',error.message,true);
+    } finally {
+      button.disabled=false;
+    }
   });
 
   // Restore a still-valid login from this browser tab.
