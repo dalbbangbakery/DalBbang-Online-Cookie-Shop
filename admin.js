@@ -566,9 +566,10 @@ function renderGiftProducts(){
  if(giftProductsCache.some(p=>String(p.id)===previous))select.value=previous;updateGiftStockNote();
 }
 function updateGiftStockNote(){
- const p=giftProductsCache.find(x=>String(x.id)===$("#giftProduct").value),qty=Math.max(1,Number($("#giftQuantity").value||1));
- $("#giftStockNote").textContent=!p?"Pilih produk untuk melihat stok.":p.stock===null?"Stok produk ini tidak dibatasi.":`Stok tersedia: ${Number(p.stock)} pcs. Setelah gift dikirim, stok berkurang ${qty} pcs.`;
- $("#sendGiftButton").disabled=!!p&&p.stock!==null&&Number(p.stock)<qty;
+ // Gifts are Backpack entitlements, not stock reservations. Inventory is
+ // handled later by the normal order confirmation workflow.
+ $("#giftStockNote").textContent="Gift akan masuk ke My Backpack. Stok tidak berubah saat gift dikirim.";
+ $("#sendGiftButton").disabled=false;
 }
 async function loadGiftHistory(){
  const list=$("#giftHistoryList");list.innerHTML='<p class="muted">Memuat riwayat gift...</p>';
