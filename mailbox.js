@@ -32,7 +32,7 @@ function renderMessages(){
   if(activeFilter==="order")return ["order","shipping"].includes(x.message_type);
   if(activeFilter==="points")return x.message_type==="points";
   if(activeFilter==="voucher")return ["voucher","community_reward","special_offer"].includes(x.message_type)||!!x.reward_code;
-  if(activeFilter==="announcement")return ["announcement","birthday","membership","system"].includes(x.message_type);
+  if(activeFilter==="announcement")return ["announcement","birthday","membership","system","gift"].includes(x.message_type);
   return true;
  });
  const list=$("#messageList");

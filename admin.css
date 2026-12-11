@@ -127,3 +127,18 @@ button.danger{background:#9f3d35;color:#fff;border:1px solid #9f3d35}button.dang
 .mail-campaign-form small{font-weight:400;color:#8a7b6d}
 
 /* v3.2.3 Hotfix 2 admin cards */
+
+
+/* MoonBbies Gift Center */
+.gift-layout{display:grid;grid-template-columns:minmax(280px,1fr) minmax(280px,1.2fr);gap:18px;align-items:start}
+.gift-form,.gift-history-panel{background:#fffaf2;border:1px solid #ead8bd;border-radius:18px;padding:20px;min-width:0}
+.gift-form h3{font-family:Jua,sans-serif;font-size:1.45rem;margin:4px 0 18px;color:#542609}
+.gift-form>label,.gift-inline-fields label{display:grid;gap:7px;margin:12px 0;color:#5b3b20;font-weight:800;font-size:.9rem}
+.gift-form input,.gift-form select,.gift-form textarea{width:100%;border:1px solid #dfc9a8;border-radius:11px;padding:11px 12px;background:#fffefa;color:#43260f;font:inherit;min-width:0}
+.gift-inline-fields{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px}
+.gift-stock-note{background:#f4ead6;border-radius:10px;padding:11px 13px;color:#75521e;font-size:.88rem}
+.gift-footnote{font-size:.8rem;line-height:1.55}
+.gift-history-panel>.panel-heading{margin-bottom:12px}
+.gift-history-card{margin-bottom:10px}
+.gift-history-product{margin:10px 0;color:#63350f}
+@media(max-width:760px){.gift-layout{grid-template-columns:1fr}.gift-form,.gift-history-panel{padding:15px}.gift-inline-fields{grid-template-columns:95px minmax(0,1fr)}}

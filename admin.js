@@ -36,7 +36,7 @@ async function loadCommandCenter(){
  }catch(e){[sales,alerts,tops,attention].forEach(el=>el.innerHTML=`<p class="message">${recapEsc(e.message)}</p>`);showMessage("Command Center gagal dimuat: "+e.message,"error");}
 }
 
-async function openDashboard(){if($("#staffNavOption"))$("#staffNavOption").hidden=adminProfile?.role!=="owner";$("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await loadModuleAccess();const permitted=adminProfile?.role==="owner"?["overview","orders","stock","vouchers","members","recap","community","reviews","moonshop","mail"]:Object.keys(modulePermissionMap).filter(k=>moduleAccess[k]);const first=permitted[0]||"overview";await Promise.all([moduleAccess.orders||adminProfile?.role==="owner"?loadOrders():Promise.resolve(),moduleAccess.stock||adminProfile?.role==="owner"?Promise.all([loadProducts(),loadInventoryHistory()]):Promise.resolve(),moduleAccess.vouchers||adminProfile?.role==="owner"?loadVouchers():Promise.resolve(),moduleAccess.members||adminProfile?.role==="owner"?loadMembers():Promise.resolve()]);$("#managementSelect").value=first;switchManagementTab(first);}
+async function openDashboard(){if($("#staffNavOption"))$("#staffNavOption").hidden=adminProfile?.role!=="owner";if($("#giftsNavOption"))$("#giftsNavOption").hidden=adminProfile?.role!=="owner";$("#loginView").hidden=true;$("#dashboardView").hidden=false;$("#welcomeName").textContent="Halo, "+adminProfile.display_name+" · "+adminProfile.role;await loadModuleAccess();const permitted=adminProfile?.role==="owner"?["overview","orders","stock","vouchers","members","recap","community","reviews","moonshop","mail"]:Object.keys(modulePermissionMap).filter(k=>moduleAccess[k]);if(adminProfile?.role==="owner")permitted.push("gifts");const first=permitted[0]||"overview";await Promise.all([moduleAccess.orders||adminProfile?.role==="owner"?loadOrders():Promise.resolve(),moduleAccess.stock||adminProfile?.role==="owner"?Promise.all([loadProducts(),loadInventoryHistory()]):Promise.resolve(),moduleAccess.vouchers||adminProfile?.role==="owner"?loadVouchers():Promise.resolve(),moduleAccess.members||adminProfile?.role==="owner"?loadMembers():Promise.resolve()]);$("#managementSelect").value=first;switchManagementTab(first);}
 function fmtDate(s){if(!s)return "—";return new Date(s).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})}
 function statusLabel(s){return ({pending_confirmation:"Menunggu konfirmasi",confirmed:"Dikonfirmasi",rejected:"Ditolak",completed:"Selesai",unpaid:"Belum dibayar",pending_verification:"Menunggu verifikasi",verified:"Terverifikasi"})[s]||s}
 async function canManageShipping(){
@@ -221,13 +221,13 @@ async function loadModuleAccess(){
 }
 function switchManagementTab(tab){
  if(adminProfile?.role!=="owner"&&modulePermissionMap[tab]&&!moduleAccess[tab]){showMessage("Akun Staff belum memiliki permission untuk modul ini.","error");const fallback=Object.keys(modulePermissionMap).find(k=>moduleAccess[k])||"overview";$("#managementSelect").value=fallback;tab=fallback;}
- if(tab==="staff"&&adminProfile?.role!=="owner"){showMessage("Hanya Owner yang dapat mengakses Staff & Permissions.","error");$("#managementSelect").value="overview";tab="overview";}
- ["overview","orders","stock","vouchers","members","recap","community","reviews","moonshop","mail","staff"].forEach(name=>{const panel=$("#"+name+"Tab");if(panel)panel.hidden=tab!==name;});
+ if(tab==="gifts"&&adminProfile?.role!=="owner"){showMessage("Hanya Owner yang dapat mengirim gift.","error");$("#managementSelect").value="overview";tab="overview";} if(tab==="staff"&&adminProfile?.role!=="owner"){showMessage("Hanya Owner yang dapat mengakses Staff & Permissions.","error");$("#managementSelect").value="overview";tab="overview";}
+ ["overview","orders","stock","vouchers","members","recap","community","reviews","moonshop","mail","gifts","staff"].forEach(name=>{const panel=$("#"+name+"Tab");if(panel)panel.hidden=tab!==name;});
  if(tab==="recap")loadRecap();
  if(tab==="community")loadCommunityModeration();
  if(tab==="reviews")loadProductReviews();
  if(tab==="moonshop")loadMoonRedemptions();
- if(tab==="mail")loadMailCenter();
+ if(tab==="mail")loadMailCenter(); if(tab==="gifts")loadGiftCenter();
  if(tab==="staff"){loadStaffPermissions();loadAuditActivity();}
  if(tab==="overview")loadCommandCenter();
 }
@@ -538,3 +538,60 @@ async function loadAuditActivity(){
   el.innerHTML=rows.length?rows.map(x=>`<article class="order-card"><b>${escAdmin(x.action)}</b><div class="order-meta">${escAdmin(x.table_name)} · ${escAdmin(x.record_id||"—")}<br>${new Date(x.created_at).toLocaleString("id-ID")}<br><small>${escAdmin(x.actor_user_id||"System")}</small></div></article>`).join(""):'<p class="muted">Belum ada aktivitas tercatat.</p>';
  }catch(e){el.innerHTML='<p class="message">'+escAdmin(e.message)+'</p>';}
 }
+
+
+// MoonBbies Gift Center: Owner-only UI; database RPC enforces the same rule.
+let giftMembersCache=[],giftProductsCache=[],giftPendingRequestId=null;
+const giftReasonLabels={wrong_order:"Apology / Wrong Order",late_delivery:"Late Delivery",customer_appreciation:"Customer Appreciation",birthday:"Birthday Gift",special_reward:"Special Reward",other:"Other"};
+async function loadGiftCenter(){
+ const status=$("#giftStatus");if(status)status.textContent="";
+ try{
+  if(adminProfile?.role!=="owner")throw new Error("Hanya Owner yang dapat mengirim gift.");
+  const [members,products]=await Promise.all([
+   api("/rest/v1/moonbbie_profiles?select=user_id,display_name,phone_number&order=display_name.asc&limit=1000"),
+   api("/rest/v1/products?select=id,name,stock,active&active=eq.true&order=name.asc")
+  ]);
+  giftMembersCache=members;giftProductsCache=products;renderGiftRecipients();renderGiftProducts();await loadGiftHistory();
+ }catch(e){if(status)status.textContent=e.message;$("#giftHistoryList").innerHTML='<p class="message">'+escAdmin(e.message)+'</p>';}
+}
+function renderGiftRecipients(){
+ const q=String($("#giftMemberSearch")?.value||"").trim().toLowerCase(),rows=giftMembersCache.filter(m=>!q||[m.display_name,m.phone_number,m.user_id].some(v=>String(v||"").toLowerCase().includes(q)));
+ const select=$("#giftRecipient"),previous=select.value;
+ select.innerHTML='<option value="">Pilih MoonBbie...</option>'+rows.map(m=>`<option value="${escAdmin(m.user_id)}">${escAdmin(m.display_name||"MoonBbie")} · ${escAdmin(m.phone_number||String(m.user_id).slice(0,8))}</option>`).join("");
+ if(rows.some(m=>m.user_id===previous))select.value=previous;
+}
+function renderGiftProducts(){
+ const select=$("#giftProduct"),previous=select.value;
+ select.innerHTML='<option value="">Pilih produk...</option>'+giftProductsCache.map(p=>`<option value="${escAdmin(p.id)}">${escAdmin(p.name)}${p.stock===null?" · stok tidak dibatasi":` · stok ${Number(p.stock)} pcs`}</option>`).join("");
+ if(giftProductsCache.some(p=>String(p.id)===previous))select.value=previous;updateGiftStockNote();
+}
+function updateGiftStockNote(){
+ const p=giftProductsCache.find(x=>String(x.id)===$("#giftProduct").value),qty=Math.max(1,Number($("#giftQuantity").value||1));
+ $("#giftStockNote").textContent=!p?"Pilih produk untuk melihat stok.":p.stock===null?"Stok produk ini tidak dibatasi.":`Stok tersedia: ${Number(p.stock)} pcs. Setelah gift dikirim, stok berkurang ${qty} pcs.`;
+ $("#sendGiftButton").disabled=!!p&&p.stock!==null&&Number(p.stock)<qty;
+}
+async function loadGiftHistory(){
+ const list=$("#giftHistoryList");list.innerHTML='<p class="muted">Memuat riwayat gift...</p>';
+ try{
+  const rows=await api("/rest/v1/moonbbie_gifts?select=id,user_id,recipient_name,product_name,quantity,reason,note,created_at,created_by&order=created_at.desc&limit=100");
+  list.innerHTML=rows.length?rows.map(g=>`<article class="order-card gift-history-card"><div class="order-top"><b>${escAdmin(g.recipient_name)}</b><span class="pill green">Sent · Rp0</span></div><div class="gift-history-product"><b>${escAdmin(g.product_name)} × ${Number(g.quantity)}</b></div><div class="order-meta">${escAdmin(giftReasonLabels[g.reason]||g.reason)} · ${fmtDate(g.created_at)}<br>Gift #${Number(g.id)} · Admin: ${escAdmin(String(g.created_by||"").slice(0,8))}${g.note?"<br>Catatan: "+escAdmin(g.note):""}</div></article>`).join(""):'<p class="muted">Belum ada gift yang dikirim.</p>';
+ }catch(e){list.innerHTML='<p class="message">'+escAdmin(e.message)+'</p>';}
+}
+$("#giftMemberSearch")?.addEventListener("input",renderGiftRecipients);
+$("#giftProduct")?.addEventListener("change",updateGiftStockNote);
+$("#giftQuantity")?.addEventListener("input",updateGiftStockNote);
+$("#refreshGifts")?.addEventListener("click",loadGiftCenter);
+$("#giftForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();if(adminProfile?.role!=="owner"){showMessage("Hanya Owner yang dapat mengirim gift.","error");return;}
+ const userId=$("#giftRecipient").value,productId=$("#giftProduct").value,quantity=Number($("#giftQuantity").value),reason=$("#giftReason").value,note=$("#giftNote").value.trim();
+ if(!userId||!productId||!Number.isInteger(quantity)||quantity<1||quantity>20){$("#giftStatus").textContent="Penerima, produk, dan jumlah 1–20 wajib dipilih.";return;}
+ const member=giftMembersCache.find(m=>m.user_id===userId),product=giftProductsCache.find(p=>String(p.id)===productId);
+ if(!member||!product){$("#giftStatus").textContent="Penerima atau produk tidak ditemukan. Refresh data.";return;}
+ if(!window.confirm(`Kirim ${product.name} × ${quantity} kepada ${member.display_name||"MoonBbie"}?\n\nTotal: Rp0\nAlasan: ${giftReasonLabels[reason]}\n\nStok produk terpantau akan dikurangi.`))return;
+ const button=$("#sendGiftButton"),status=$("#giftStatus");button.disabled=true;status.textContent="Mengirim gift...";
+ try{
+  const result=await api("/rest/v1/rpc/admin_send_moonbbie_gift",{method:"POST",body:{p_user_id:userId,p_product_id:productId,p_quantity:quantity,p_reason:reason,p_note:note,p_request_id:(giftPendingRequestId||(giftPendingRequestId=crypto.randomUUID()))}});
+  giftPendingRequestId=null;$("#giftNote").value="";$("#giftQuantity").value="1";await loadGiftCenter();status.textContent=result.message||"Gift berhasil dikirim.";status.className="message success";
+ }catch(err){status.textContent=err.message;status.className="message error";}
+ finally{button.disabled=false;updateGiftStockNote();}
+});
