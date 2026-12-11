@@ -103,12 +103,27 @@
     const productById = new Map(products.map(p => [p.id,p]));
     priceRows = priceRows.filter(row => productById.has(row.product_id)).map(row => ({...row,product:productById.get(row.product_id)}));
     const tierFields=[['Starter','starter_price','5–15 pcs'],['Plus','plus_price','20–45 pcs'],['Bulk','bulk_price','50–95 pcs'],['Super Bulk','super_bulk_price','100+ pcs']];
-    $('#partnerPriceList').innerHTML = priceRows.length ? `<div class="partner-tier-table"><div class="partner-tier-head"><span>Produk</span>${tierFields.map(t=>`<b>${t[0]}<small>${t[2]}</small></b>`).join('')}</div>${priceRows.map(row=>`<div class="partner-price-row"><strong>${esc(row.product.name)}</strong>${tierFields.map(t=>`<span>${row[t[1]]==null?'—':money(row[t[1]])}</span>`).join('')}</div>`).join('')}</div>` : '<p>Pricelist belum dipublikasikan. Hubungi admin DalBbang.</p>';
+    $('#partnerPriceList').innerHTML = priceRows.length ? `<div class="partner-tier-table"><div class="partner-tier-head"><span>Produk</span>${tierFields.map(t=>`<b>${t[0]}<small>${t[2]}</small></b>`).join('')}</div>${priceRows.map(row=>`<div class="partner-price-row"><strong>${esc(row.product.name)}</strong>${tierFields.map(t=>`<span data-tier-label="${t[0]}">${row[t[1]]==null?'—':money(row[t[1]])}</span>`).join('')}</div>`).join('')}</div>` : '<p>Pricelist belum dipublikasikan. Hubungi admin DalBbang.</p>';
     cart = {};
     $('#partnerOrderItems').innerHTML = priceRows.map(row => `
-      <div class="partner-order-line"><div><strong>${esc(row.product.name)}</strong><small class="tier-live-price" data-price-label="${esc(row.product_id)}">Isi jumlah kelipatan 5 untuk melihat tier harga.</small></div>
-      <label><span class="sr-only">Jumlah ${esc(row.product.name)}</span><input type="number" min="0" max="10000" step="5" value="0" data-product-id="${esc(row.product_id)}" aria-label="Jumlah ${esc(row.product.name)}"></label></div>`).join('') || '<p>Belum ada produk dalam pricelist.</p>';
-    $('#partnerOrderItems').querySelectorAll('input').forEach(input => input.addEventListener('input', () => { cart[input.dataset.productId] = Math.max(0,Math.floor(Number(input.value)||0)); updateTotal(); }));
+      <article class="partner-order-line">
+        <div class="partner-order-product">
+          <img src="./assets/products/${encodeURIComponent(row.product.image)}" alt="${esc(row.product.name)}" loading="lazy">
+          <div><strong>${esc(row.product.name)}</strong><small class="tier-live-price" data-price-label="${esc(row.product_id)}">Pilih jumlah untuk melihat tier harga.</small><b class="order-line-total" data-line-total="${esc(row.product_id)}">${money(0)}</b></div>
+        </div>
+        <div class="quantity-stepper" aria-label="Jumlah ${esc(row.product.name)}">
+          <button type="button" class="quantity-step" data-product-id="${esc(row.product_id)}" data-step="-5" aria-label="Kurangi 5 ${esc(row.product.name)}">−</button>
+          <output data-quantity="${esc(row.product_id)}" aria-live="polite">0</output>
+          <button type="button" class="quantity-step" data-product-id="${esc(row.product_id)}" data-step="5" aria-label="Tambah 5 ${esc(row.product.name)}">+</button>
+        </div>
+      </article>`).join('') || '<p>Belum ada produk dalam pricelist.</p>';
+    $('#partnerOrderItems').addEventListener('click', event => {
+      const button = event.target.closest('button[data-product-id][data-step]');
+      if (!button) return;
+      const id = button.dataset.productId;
+      cart[id] = Math.max(0, Math.min(10000, Number(cart[id] || 0) + Number(button.dataset.step)));
+      updateTotal();
+    });
     updateTotal();
   }
   function selectedItems() {
@@ -116,8 +131,22 @@
   }
   function tierFor(qty) { if(qty>=100)return ['Super Bulk','super_bulk_price']; if(qty>=50)return ['Bulk','bulk_price']; if(qty>=20)return ['Plus','plus_price']; if(qty>=5)return ['Starter','starter_price']; return ['',null]; }
   function updateTotal() {
-    const total = priceRows.reduce((sum,row) => { const qty=Number(cart[row.product_id]||0),tier=tierFor(qty); const price=tier[1]?Number(row[tier[1]]||0):0; const label=$(`[data-price-label="${row.product_id}"]`); if(label) label.textContent=qty===0?'Harga mengikuti tier berdasarkan jumlah per varian.':(tier[1]&&row[tier[1]]!=null?`${tier[0]} · ${money(price)} / pcs`:'Jumlah harus minimal 5 pcs.'); return sum+qty*price; },0);
+    let total = 0, totalQty = 0;
+    priceRows.forEach(row => {
+      const qty = Number(cart[row.product_id] || 0), tier = tierFor(qty);
+      const price = tier[1] ? Number(row[tier[1]] || 0) : 0;
+      const label = $(`[data-price-label="${row.product_id}"]`);
+      const quantity = $(`[data-quantity="${row.product_id}"]`);
+      const lineTotal = $(`[data-line-total="${row.product_id}"]`);
+      if (quantity) quantity.textContent = String(qty);
+      if (label) label.textContent = qty === 0 ? 'Harga mengikuti tier berdasarkan jumlah per varian.' :
+        (tier[1] && row[tier[1]] != null ? `${tier[0]} · ${money(price)} / pcs` : 'Harga tier belum tersedia.');
+      if (lineTotal) lineTotal.textContent = money(qty * price);
+      total += qty * price;
+      totalQty += qty;
+    });
     if ($('#partnerOrderTotal')) $('#partnerOrderTotal').textContent = money(total);
+    if ($('#partnerOrderQuantity')) $('#partnerOrderQuantity').textContent = `${totalQty} pcs`;
   }
   async function loadOrders() {
     const rows = await request('/rest/v1/b2b_orders?select=order_code,items,total,status,created_at,admin_note&partner_user_id=eq.' + encodeURIComponent(currentUser.id) + '&order=created_at.desc&limit=30');
