@@ -2,6 +2,15 @@
 
 Website statis untuk GitHub Pages dengan katalog cookies, keranjang mengambang, promo Supabase, tanggal pemesanan, pilihan penerimaan, QRIS, dan konfirmasi pembayaran melalui WhatsApp.
 
+
+## B2B Partnership page
+- The main shop navigation now includes a **B2B Partnership** tab that opens `b2b.html`.
+- The B2B page follows the approved five-part design direction: hero, why choose DalBbang, 16-flavor catalog, partnership CTA, and contact/inquiry.
+- It reuses the existing Dal and Bbang mascot artwork and the product photos in `assets/`.
+- The inquiry form prepares a WhatsApp message using `whatsappNumber` from `config.js`; customers review and send it in WhatsApp.
+- Wholesale prices are intentionally requested through the inquiry flow because no confirmed wholesale price tiers were included in the supplied project files.
+- Keep `b2b.html`, `b2b.css`, and `b2b.js` in the repository root when publishing to GitHub Pages.
+
 ## Isi upgrade v2
 - Keranjang mengambang di layar HP dan kontrol jumlah `− 1 +` langsung di kartu produk.
 - Tanggal pemesanan dapat dipilih untuk hari ini atau tanggal mendatang.
