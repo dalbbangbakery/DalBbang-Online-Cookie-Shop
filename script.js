@@ -808,10 +808,18 @@ updatePickupTimeLimit();
 const qrisImage=$("#qrisImage");
 function enableCheckout(){updatePaymentMethod()}
 function handleQrisImageError(){
+  // Retry once using a canonical URL based on the deployed site root. This
+  // also bypasses stale browser/CDN cache after QRIS asset replacements.
+  if(!qrisImage.dataset.canonicalRetry){
+    qrisImage.dataset.canonicalRetry="1";
+    const canonical=new URL("./assets/qris-dalbbang.webp",document.baseURI);
+    canonical.searchParams.set("v","3.3.5");
+    if(qrisImage.src!==canonical.href){qrisImage.src=canonical.href;return;}
+  }
   if(document.querySelector('input[name="paymentMethod"]:checked')?.value==="qris"){
     $("#submitOrder").disabled=true;
     $("#submitOrder").textContent="QRIS belum dapat dimuat";
-    $("#checkoutStatus").textContent="Gambar QRIS belum berhasil dimuat. Muat ulang halaman atau hubungi admin DalBbang.";
+    $("#checkoutStatus").textContent="QRIS belum berhasil dimuat. Periksa koneksi atau hubungi admin DalBbang. Kamu masih bisa memilih Cash untuk pickup/delivery lokal.";
   }
 }
 qrisImage.addEventListener("load",enableCheckout);
