@@ -1,0 +1,176 @@
+
+/* DalBbang Final UI/UX QA — responsive and accessibility layer
+   Additive overrides only. Existing feature styles and business logic remain intact. */
+:root {
+  color-scheme: light;
+  --dbb-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --dbb-safe-top: env(safe-area-inset-top, 0px);
+}
+html {
+  width: 100%;
+  max-width: 100%;
+  scroll-padding-top: 84px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  width: 100%;
+  max-width: 100%;
+  min-width: 320px;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+*, *::before, *::after { box-sizing: border-box; }
+img, picture, video, canvas, svg { max-width: 100%; }
+img { height: auto; }
+button, input, select, textarea { font: inherit; }
+button, [role="button"], a, input, select, textarea, summary {
+  -webkit-tap-highlight-color: transparent;
+}
+button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"] {
+  touch-action: manipulation;
+}
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #c58b3c;
+  outline-offset: 3px;
+}
+:where(input, select, textarea) { max-width: 100%; }
+:where(textarea) { resize: vertical; }
+:where(pre, code, .order-code, .voucher-code) { overflow-wrap: anywhere; }
+:where(.site-header, header, main, section, article, aside, footer, .panel, .card) {
+  min-width: 0;
+}
+:where(.site-header, .nav, .nav a, .management-nav, .panel-heading,
+       .welcome-row, .section-heading, .mailbox-heading, .message-top,
+       .application-head, .order-controls, .actions, .voucher-actions) {
+  min-width: 0;
+}
+:where(.product-grid, .why-grid, .b2b-product-grid, .community-grid,
+       .home-community-grid, .summary-grid, .cc-grid, .inventory-summary,
+       .gift-layout, .partner-order-grid) > * { min-width: 0; }
+:where(.panel, .mailbox-section, .message-card, .voucher-card, .product-card,
+       .community-card, .partner-order-line, .order-card, .application) {
+  overflow-wrap: anywhere;
+}
+:where(table) { max-width: 100%; }
+:where(.table-wrap, .table-responsive, .orders-table-wrap, .recap-table-wrap) {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+:where(button, .primary-button, .button, .mailbox-button, .quantity-step,
+       .filter-chip, .menu-toggle, .cart-button) {
+  min-height: 44px;
+}
+:where(input, select, textarea) { min-height: 44px; }
+
+/* Desktop and wide laptop: prevent content from stretching into unreadable lines. */
+@media (min-width: 1440px) {
+  .section-wrap, .section-shell, .mailbox-wrap, .admin-wrap {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* Tablet landscape / small laptop. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .site-header { gap: 14px; }
+  .site-header .nav { gap: clamp(8px, 1.2vw, 16px); }
+  .site-header .nav a, .site-header .nav button { white-space: nowrap; }
+  .summary-grid, .inventory-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gift-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .partner-tier-head, .partner-tier-table .partner-price-row {
+    grid-template-columns: minmax(145px, 1.4fr) repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Phones and portrait tablets. */
+@media (max-width: 760px) {
+  html { scroll-padding-top: 72px; }
+  body { padding-bottom: var(--dbb-safe-bottom); }
+  .site-header {
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+  }
+  .site-header .brand { min-width: 0; }
+  .site-header .brand img { max-width: min(190px, 48vw); height: auto; }
+  .site-header .nav { max-width: 100%; }
+  main, .section-wrap, .section-shell, .mailbox-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .section-wrap, .section-shell { padding-left: 14px; padding-right: 14px; }
+  .panel, .mailbox-section, .gift-form, .gift-history-panel {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .panel-heading, .welcome-row, .section-heading, .mailbox-heading,
+  .shipping-admin-heading, .inventory-product-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .summary-grid, .inventory-summary, .cc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shipping-form, .gift-layout { grid-template-columns: minmax(0, 1fr); }
+  .gift-inline-fields { grid-template-columns: minmax(90px, .35fr) minmax(0, 1fr); }
+  .inventory-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inventory-actions .inventory-reason { grid-column: 1 / -1; }
+  .inventory-history-row { flex-wrap: wrap; }
+  .inventory-history-row > * { min-width: 0; }
+  .order-controls, .actions, .voucher-actions, .message-actions {
+    flex-wrap: wrap;
+  }
+  .order-controls > *, .actions > *, .voucher-actions > *, .message-actions > * {
+    max-width: 100%;
+  }
+  .mailbox-wrap {
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(56px + var(--dbb-safe-bottom));
+  }
+  .b2b-payment-accounts { grid-template-columns: minmax(0, 1fr); }
+  .b2b-payment-account b { overflow-wrap: anywhere; }
+  .partner-order-line { min-width: 0; }
+  .partner-order-product { min-width: 0; }
+  .partner-order-product > div { min-width: 0; }
+  .partner-order-product strong { overflow-wrap: anywhere; }
+  .portal-total { align-items: flex-start; }
+  .inquiry-form, .gift-form, .mail-campaign-form { min-width: 0; }
+  :where(input, select, textarea) { font-size: 16px !important; }
+  :where(.modal, .member-modal, .cart-panel, .drawer, .dialog) {
+    max-height: calc(100dvh - var(--dbb-safe-top) - var(--dbb-safe-bottom));
+    overscroll-behavior: contain;
+  }
+}
+
+/* Narrow phones: keep cards and controls from collapsing or clipping. */
+@media (max-width: 480px) {
+  .summary-grid, .inventory-summary, .cc-grid { grid-template-columns: minmax(0, 1fr); }
+  .gift-inline-fields { grid-template-columns: minmax(0, 1fr); }
+  .inventory-actions { grid-template-columns: minmax(0, 1fr); }
+  .inventory-actions .inventory-reason { grid-column: auto; }
+  .mailbox-section { padding: 14px; }
+  .message-card, .voucher-card, .order-card, .application { padding: 13px; }
+  .b2b-payment-box { padding: 14px; }
+  .b2b-payment-account b { font-size: 1rem; }
+  .quantity-step { min-width: 44px; min-height: 44px; }
+}
+
+/* Respect reduced-motion preferences and prevent motion-triggered discomfort. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* iOS safe areas for fixed bottom UI and full-height overlays. */
+@supports (padding: max(0px)) {
+  .cart-panel, .member-modal, .mailbox-wrap {
+    padding-bottom: max(16px, var(--dbb-safe-bottom));
+  }
+}
