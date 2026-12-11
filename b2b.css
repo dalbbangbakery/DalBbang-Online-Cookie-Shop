@@ -36,3 +36,5 @@
 .partner-order-card{padding:15px;border:1px solid #ead8c1;border-radius:14px;margin:10px 0;background:white}
 .partner-order-card p{margin:6px 0;color:#806a54}
 @media(max-width:650px){.partner-price-list{grid-template-columns:1fr}.portal-heading{align-items:flex-start;flex-direction:column}.partner-order-line{grid-template-columns:1fr 85px}.portal-form .button{width:100%}}
+
+.partner-tier-table{overflow-x:auto;border:1px solid #ead8c1;border-radius:14px;background:#fffaf3}.partner-tier-head,.partner-price-row{display:grid;grid-template-columns:minmax(150px,1.4fr) repeat(4,minmax(100px,1fr));gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid #eee0ce;min-width:650px}.partner-tier-head{font-weight:900;background:#f7ead7}.partner-tier-head small{display:block;font-size:11px;color:#806a54}.partner-price-row strong{font-weight:900}.partner-price-row span{font-weight:800}.partner-order-line .tier-live-price{display:block;color:#806a54;font-size:12px;margin-top:4px}

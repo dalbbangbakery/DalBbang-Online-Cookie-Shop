@@ -31,24 +31,28 @@
   }));
  }
  async function loadPrices(){
-  const [rows]=await Promise.all([api('/rest/v1/b2b_pricelist?select=*&order=product_id.asc')]);
+  const skuOrder=['original-cookie','kleponmoon','lemoonie-puff','velvimoon-crush','matchijeuu','cookie-moonster','milky-moon','smores-moon','moonlight-noir','midnight-berry','moonlit-earl','cavana-krakana','nutterly-crunch','berry-harvest','tiramicoos','lilac-halaya'];
+  const skuById=Object.fromEntries(skuOrder.map((id,i)=>[id,'CK'+String(i+1).padStart(3,'0')]));
+  const [rows]=await Promise.all([api('/rest/v1/b2b_pricelist?select=*&order=sku.asc')]);
   const map=new Map(rows.map(x=>[x.product_id,x]));
-  $('#priceEditor').innerHTML=products.map(p=>{const row=map.get(p.id)||{};return `<div class="price-row" data-product="${esc(p.id)}"><div><strong>${esc(p.name)}</strong><small>Harga retail: ${money(p.price)}</small></div><label>Harga B2B (Rp)<input type="number" min="0" step="500" data-field="unit_price" value="${row.unit_price??''}" placeholder="Belum diatur"></label><label>Min. qty<input type="number" min="1" step="1" data-field="min_quantity" value="${row.min_quantity??1}"></label><label><input type="checkbox" data-field="active" ${row.active===false?'':'checked'}> Aktif</label></div>`}).join('')+'<div class="actions"><button id="savePrices">Simpan Pricelist</button></div>';
+  const ordered=[...products].sort((a,b)=>(skuById[a.id]||'ZZZ').localeCompare(skuById[b.id]||'ZZZ'));
+  $('#priceEditor').innerHTML=`<div class="price-tier-head"><span>Produk / SKU internal</span><span>Starter<br><small>5–15 pcs</small></span><span>Plus<br><small>20–45 pcs</small></span><span>Bulk<br><small>50–95 pcs</small></span><span>Super Bulk<br><small>100+ pcs</small></span><span>Aktif</span></div>`+ordered.map(p=>{const row=map.get(p.id)||{};return `<div class="price-row" data-product="${esc(p.id)}" data-sku="${skuById[p.id]||''}"><div class="price-product"><strong>${esc(p.name)}</strong><small>${skuById[p.id]||'SKU belum dipetakan'} · Retail ${money(p.price)}</small></div>${['starter_price','plus_price','bulk_price','super_bulk_price'].map((field,i)=>`<label><span>${['Starter','Plus','Bulk','Super Bulk'][i]}</span><input type="number" min="0" step="500" data-field="${field}" value="${row[field]??''}" placeholder="Rp"></label>`).join('')}<label class="active-price"><input type="checkbox" data-field="active" ${row.active===false?'':'checked'}> Aktif</label></div>`}).join('')+'<div class="actions"><button id="savePrices">Simpan Pricelist</button></div>';
   $('#savePrices').addEventListener('click',async()=>{
    const button=$('#savePrices');button.disabled=true;
    try{
     const payload=[...$('#priceEditor').querySelectorAll('.price-row')].map(row=>{
-     const val=row.querySelector('[data-field="unit_price"]').value;
-     return {product_id:row.dataset.product,unit_price:val===''?null:Number(val),min_quantity:Math.max(1,Number(row.querySelector('[data-field="min_quantity"]').value)||1),active:row.querySelector('[data-field="active"]').checked,updated_at:new Date().toISOString(),updated_by:user.id};
+     const item={product_id:row.dataset.product,sku:row.dataset.sku,active:row.querySelector('[data-field="active"]').checked,updated_at:new Date().toISOString(),updated_by:user.id};
+     ['starter_price','plus_price','bulk_price','super_bulk_price'].forEach(field=>{const value=row.querySelector(`[data-field="${field}"]`).value;item[field]=value===''?null:Number(value)});
+     return item;
     });
     await api('/rest/v1/b2b_pricelist?on_conflict=product_id',{method:'POST',body:payload,prefer:'resolution=merge-duplicates,return=representation'});
-    status('Pricelist berhasil disimpan. Harga aktif akan terlihat oleh partner yang approved.');
+    status('Empat tier pricelist berhasil disimpan. Harga partner mengikuti kuantitas per varian.');
    }catch(e){status(e.message,true)}finally{button.disabled=false}
   });
  }
  async function loadOrders(){
   const rows=await api('/rest/v1/b2b_orders?select=*&order=created_at.desc&limit=200');
-  $('#ordersList').innerHTML=rows.length?rows.map(x=>`<article class="order-card"><div class="application-head"><div><h3>${esc(x.order_code||'B2B Order')}</h3><div class="meta">${esc(x.business_name)} · ${esc(x.contact_name)} · ${esc(x.phone)}<br>${new Date(x.created_at).toLocaleString('id-ID')}</div></div><span class="status">${esc(x.status)}</span></div><pre>${(Array.isArray(x.items)?x.items:[]).map(i=>`${esc(i.name)} × ${i.quantity} @ ${money(i.unit_price)} = ${money(i.line_total)}`).join('\\n')}</pre><strong>Total: ${money(x.total)}</strong>${x.notes?`<p>Catatan partner: ${esc(x.notes)}</p>`:''}<div class="order-controls"><select data-order-status="${x.id}">${['pending_confirmation','confirmed','processing','completed','cancelled'].map(s=>`<option value="${s}" ${x.status===s?'selected':''}>${s}</option>`).join('')}</select><input data-order-note="${x.id}" placeholder="Catatan admin" value="${esc(x.admin_note||'')}"><button data-save-order="${x.id}">Simpan</button></div></article>`).join(''):'<p class="empty">Belum ada pesanan B2B.</p>';
+  $('#ordersList').innerHTML=rows.length?rows.map(x=>`<article class="order-card"><div class="application-head"><div><h3>${esc(x.order_code||'B2B Order')}</h3><div class="meta">${esc(x.business_name)} · ${esc(x.contact_name)} · ${esc(x.phone)}<br>${new Date(x.created_at).toLocaleString('id-ID')}</div></div><span class="status">${esc(x.status)}</span></div><pre>${(Array.isArray(x.items)?x.items:[]).map(i=>`${esc(i.name)} × ${i.quantity} (${esc(i.tier||'')}) @ ${money(i.unit_price)} = ${money(i.line_total)}`).join('\\n')}</pre><strong>Total: ${money(x.total)}</strong>${x.notes?`<p>Catatan partner: ${esc(x.notes)}</p>`:''}<div class="order-controls"><select data-order-status="${x.id}">${['pending_confirmation','confirmed','processing','completed','cancelled'].map(s=>`<option value="${s}" ${x.status===s?'selected':''}>${s}</option>`).join('')}</select><input data-order-note="${x.id}" placeholder="Catatan admin" value="${esc(x.admin_note||'')}"><button data-save-order="${x.id}">Simpan</button></div></article>`).join(''):'<p class="empty">Belum ada pesanan B2B.</p>';
   $('#ordersList').querySelectorAll('[data-save-order]').forEach(btn=>btn.addEventListener('click',async()=>{
    const id=btn.dataset.saveOrder;btn.disabled=true;
    try{await api('/rest/v1/b2b_orders?id=eq.'+id,{method:'PATCH',body:{status:$(`[data-order-status="${id}"]`).value,admin_note:$(`[data-order-note="${id}"]`).value,updated_at:new Date().toISOString()}});status('Status pesanan diperbarui.');await loadOrders();}

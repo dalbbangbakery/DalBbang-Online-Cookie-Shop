@@ -99,23 +99,24 @@
     }
   }
   async function loadPricelist() {
-    priceRows = await request('/rest/v1/b2b_pricelist?select=product_id,unit_price,min_quantity,active&active=eq.true&unit_price=not.is.null&order=product_id.asc');
+    priceRows = await request('/rest/v1/b2b_pricelist?select=product_id,sku,starter_price,plus_price,bulk_price,super_bulk_price,active&active=eq.true&order=sku.asc');
     const productById = new Map(products.map(p => [p.id,p]));
     priceRows = priceRows.filter(row => productById.has(row.product_id)).map(row => ({...row,product:productById.get(row.product_id)}));
-    $('#partnerPriceList').innerHTML = priceRows.length ? priceRows.map(row => `
-      <div class="partner-price-row"><div><strong>${esc(row.product.name)}</strong><small>Minimum ${Number(row.min_quantity)} pcs per flavor</small></div><b>${money(row.unit_price)} / pcs</b></div>`).join('') : '<p>Pricelist belum dipublikasikan. Hubungi admin DalBbang.</p>';
+    const tierFields=[['Starter','starter_price','5–15 pcs'],['Plus','plus_price','20–45 pcs'],['Bulk','bulk_price','50–95 pcs'],['Super Bulk','super_bulk_price','100+ pcs']];
+    $('#partnerPriceList').innerHTML = priceRows.length ? `<div class="partner-tier-table"><div class="partner-tier-head"><span>Produk</span>${tierFields.map(t=>`<b>${t[0]}<small>${t[2]}</small></b>`).join('')}</div>${priceRows.map(row=>`<div class="partner-price-row"><strong>${esc(row.product.name)}</strong>${tierFields.map(t=>`<span>${row[t[1]]==null?'—':money(row[t[1]])}</span>`).join('')}</div>`).join('')}</div>` : '<p>Pricelist belum dipublikasikan. Hubungi admin DalBbang.</p>';
     cart = {};
     $('#partnerOrderItems').innerHTML = priceRows.map(row => `
-      <div class="partner-order-line"><div><strong>${esc(row.product.name)}</strong><small>${money(row.unit_price)} / pcs · min. ${row.min_quantity}</small></div>
-      <label><span class="sr-only">Jumlah ${esc(row.product.name)}</span><input type="number" min="0" max="10000" step="1" value="0" data-product-id="${esc(row.product_id)}" aria-label="Jumlah ${esc(row.product.name)}"></label></div>`).join('') || '<p>Belum ada produk dalam pricelist.</p>';
+      <div class="partner-order-line"><div><strong>${esc(row.product.name)}</strong><small class="tier-live-price" data-price-label="${esc(row.product_id)}">Isi jumlah kelipatan 5 untuk melihat tier harga.</small></div>
+      <label><span class="sr-only">Jumlah ${esc(row.product.name)}</span><input type="number" min="0" max="10000" step="5" value="0" data-product-id="${esc(row.product_id)}" aria-label="Jumlah ${esc(row.product.name)}"></label></div>`).join('') || '<p>Belum ada produk dalam pricelist.</p>';
     $('#partnerOrderItems').querySelectorAll('input').forEach(input => input.addEventListener('input', () => { cart[input.dataset.productId] = Math.max(0,Math.floor(Number(input.value)||0)); updateTotal(); }));
     updateTotal();
   }
   function selectedItems() {
     return priceRows.filter(row => Number(cart[row.product_id] || 0) > 0).map(row => ({product_id:row.product_id,quantity:Number(cart[row.product_id])}));
   }
+  function tierFor(qty) { if(qty>=100)return ['Super Bulk','super_bulk_price']; if(qty>=50)return ['Bulk','bulk_price']; if(qty>=20)return ['Plus','plus_price']; if(qty>=5)return ['Starter','starter_price']; return ['',null]; }
   function updateTotal() {
-    const total = priceRows.reduce((sum,row) => sum + Number(cart[row.product_id]||0)*Number(row.unit_price),0);
+    const total = priceRows.reduce((sum,row) => { const qty=Number(cart[row.product_id]||0),tier=tierFor(qty); const price=tier[1]?Number(row[tier[1]]||0):0; const label=$(`[data-price-label="${row.product_id}"]`); if(label) label.textContent=qty===0?'Harga mengikuti tier berdasarkan jumlah per varian.':(tier[1]&&row[tier[1]]!=null?`${tier[0]} · ${money(price)} / pcs`:'Jumlah harus minimal 5 pcs.'); return sum+qty*price; },0);
     if ($('#partnerOrderTotal')) $('#partnerOrderTotal').textContent = money(total);
   }
   async function loadOrders() {
@@ -145,8 +146,10 @@
     if (!items.length) { setStatus('partnerOrderStatus','Pilih minimal satu produk dan jumlah pesanan.',true); return; }
     for (const item of items) {
       const row=priceRows.find(p=>p.product_id===item.product_id);
-      if (item.quantity < Number(row.min_quantity)) { setStatus('partnerOrderStatus',`${row.product.name} minimum ${row.min_quantity} pcs.`,true); return; }
+      if (item.quantity < 5 || item.quantity % 5 !== 0) { setStatus('partnerOrderStatus',`${row.product.name}: jumlah harus minimal 5 pcs dan kelipatan 5.`,true); return; }
+      const tier=tierFor(item.quantity); if(!row[tier[1]]) { setStatus('partnerOrderStatus',`Harga ${tier[0]} untuk ${row.product.name} belum diatur admin.`,true); return; }
     }
+    const totalQty=items.reduce((sum,item)=>sum+item.quantity,0); if(totalQty<35){setStatus('partnerOrderStatus',`Minimum total pesanan adalah 35 pcs. Saat ini ${totalQty} pcs.`,true);return;}
     button.disabled=true; setStatus('partnerOrderStatus','Mengirim pesanan...');
     try {
       const result=await request('/rest/v1/rpc/b2b_place_order',{method:'POST',body:{p_items:items,p_notes:String(new FormData(event.currentTarget).get('notes')||'')}});
