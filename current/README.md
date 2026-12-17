@@ -146,3 +146,10 @@ values ('PASTE-STAFF-UUID-HERE', 'Nama Staf', 'staff', true);
 - Order ID remains `DBYYYYMMDD-001` and increments by order creation date in Asia/Jakarta.
 - The admin page is a static frontend; authorization is enforced by Supabase Auth + RLS + SECURITY DEFINER functions, not by hiding the page URL.
 - The SQL migration does not create login credentials. Owner/staff accounts must be created securely in Supabase Auth first.
+
+## DalBbang Seasonal Collection (Frosty Choco)
+- Seasonal products appear in a dedicated Seasonal Collection section, separate from Our Cookies.
+- Frosty Choco is available 1–31 December 2026 at Rp20.000 (normal price Rp25.000), with a LIMITED · DECEMBER 2026 label.
+- Seasonal products are excluded from voucher discount calculations. Their prices still count toward a voucher's minimum subtotal.
+- **Required database update:** run `seasonal-collection-migration.sql` in Supabase SQL Editor before deploying this website version. This updates the server-side order RPC so the exclusion is enforced at checkout, not only in the browser.
+- Set Frosty Choco stock in the existing Supabase product inventory/admin workflow. The product is active after the migration; set its stock to the available quantity in the admin dashboard.
