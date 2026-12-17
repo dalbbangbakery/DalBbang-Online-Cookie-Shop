@@ -672,3 +672,19 @@ button, .primary-button, .checkout-button, .add-button, .filter-chip { touch-act
   .cart-panel { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
   .member-modal.member-page-mode { padding-bottom: max(34px, env(safe-area-inset-bottom)); }
 }
+
+/* Seasonal Collection */
+.seasonal-section{padding-top:54px;padding-bottom:58px}
+.seasonal-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:24px}
+.seasonal-heading h2{margin:0;font-family:inherit;font-size:clamp(2rem,4vw,3rem)}
+.seasonal-heading h2 em{font-style:normal;color:#789982}
+.seasonal-heading p:not(.eyebrow){color:var(--muted,#777);margin:8px 0 0}
+.seasonal-period{border:1px solid #b7cbbb;color:#54745e;border-radius:999px;padding:9px 15px;font-size:.72rem;letter-spacing:.12em;font-weight:800;white-space:nowrap}
+.seasonal-product-grid .product-card{border-color:#cbd9ce}
+.seasonal-product-grid .product-image-wrap{position:relative}
+.seasonal-product-grid .product-tag{background:#314f3d;color:#fff}
+.seasonal-price-stack{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}
+.seasonal-old-price{font-size:.78rem;color:#999;text-decoration:line-through}
+.seasonal-new-price{font-weight:800;color:#365e43}
+.seasonal-limited-label{display:inline-flex;background:#314f3d;color:white;border-radius:4px;padding:4px 8px;font-size:.65rem;font-weight:800;letter-spacing:.08em}
+@media(max-width:600px){.seasonal-heading{align-items:flex-start;flex-direction:column}.seasonal-period{font-size:.65rem}}

@@ -703,7 +703,7 @@ async function rpc(name,args){
 }
 function renderProducts(){
   const q=$("#productSearch").value.trim().toLowerCase();
-  const filtered=products.filter(p=>p.active!==false&&(activeFilter==="all"||String(p.price)===activeFilter)&&(`${p.name} ${p.desc}`.toLowerCase().includes(q)));
+  const filtered=products.filter(p=>!p.seasonal&&p.active!==false&&(activeFilter==="all"||String(p.price)===activeFilter)&&(`${p.name} ${p.desc}`.toLowerCase().includes(q)));
   $("#resultCount").textContent=`${filtered.length} dari ${products.length} cookies`;
   grid.innerHTML=filtered.length?filtered.map(p=>{
     const qty=cart[p.id]||0;
@@ -711,10 +711,24 @@ function renderProducts(){
     return `<article class="product-card" style="--product-accent:${p.color}"><div class="product-image-wrap"><img class="product-image" src="./assets/products/${p.image}" alt="${p.name}" loading="lazy">${p.tag?`<span class="product-tag">${p.tag}</span>`:""}</div><div class="product-info"><div class="product-title-row"><h3>${p.name}</h3><span class="product-price">${money(p.price)}</span><button type="button" class="wishlist-toggle ${wishlistIds.has(String(p.id))?"is-saved":""}" data-wishlist-toggle="${p.id}" aria-label="${wishlistIds.has(String(p.id))?"Hapus dari":"Simpan ke"} wishlist" aria-pressed="${wishlistIds.has(String(p.id))}">${wishlistIds.has(String(p.id))?"♥":"♡"}</button></div><p>${p.desc}</p><div class="product-review-summary" data-product-review-summary="${p.id}"></div>${p.stock!==null&&p.stock!==undefined?`<small class="stock-note ${soldOut?"sold-out":""}">${soldOut?"Sold out":"Sisa stok: "+p.stock}</small>`:""}${qty?`<div class="product-qty"><button data-product-qty="${p.id}" data-change="-1" aria-label="Kurangi ${p.name}">−</button><b>${qty}</b><button data-product-qty="${p.id}" data-change="1" aria-label="Tambah ${p.name}" ${atLimit?"disabled":""}>＋</button></div>`:`<button class="add-button" data-add="${p.id}" ${soldOut?"disabled":""}><span>＋</span> ${soldOut?"Sold out":"Add to cart"}</button>`}</div></article>`;
   }).join(""):`<div class="no-results"><span>🍪</span><b>Cookies belum ketemu</b><p>Coba kata kunci atau filter harga lainnya.</p></div>`;
   if(typeof loadApprovedProductReviewSummaries==="function")loadApprovedProductReviewSummaries();
+  renderSeasonalProducts();
 }
+
+function renderSeasonalProducts(){
+  const el=$("#seasonalProductGrid");if(!el)return;
+  const featured=products.filter(p=>isSeasonalActive(p)&&p.active!==false);
+  el.innerHTML=featured.map(p=>{
+    const qty=cart[p.id]||0,soldOut=p.stock===0,atLimit=Number.isInteger(p.stock)&&qty>=p.stock;
+    return `<article class="product-card seasonal-card" style="--product-accent:${p.color}"><div class="product-image-wrap"><img class="product-image" src="./assets/products/${p.image}" alt="${p.name}" loading="lazy"><span class="product-tag seasonal-limited-label">LIMITED</span></div><div class="product-info"><div class="product-title-row"><h3>${p.name}</h3><div class="seasonal-price-stack"><span class="seasonal-old-price">${money(p.originalPrice)}</span><span class="seasonal-new-price">${money(p.price)}</span></div></div><p>${p.desc}</p><small class="stock-note">Limited · December 2026</small>${qty?`<div class="product-qty"><button data-product-qty="${p.id}" data-change="-1">−</button><b>${qty}</b><button data-product-qty="${p.id}" data-change="1" ${atLimit?"disabled":""}>＋</button></div>`:`<button class="add-button" data-add="${p.id}" ${soldOut?"disabled":""}><span>＋</span> ${soldOut?"Sold out":"Add to cart"}</button>`}</div></article>`;
+  }).join("");
+  const section=$("#seasonal-collection");if(section)section.hidden=featured.length===0;
+}
+
 function cartCount(){return Object.values(cart).reduce((a,b)=>a+b,0)}
 function subtotalNow(){return products.reduce((sum,p)=>sum+p.price*(cart[p.id]||0),0)}
-function discountNow(){const s=subtotalNow();let promo=appliedPromo?Math.min(s,appliedPromo.discount_type==="percent"?Math.floor(s*appliedPromo.discount_value/100):Number(appliedPromo.discount_value)):0;let reward=0;if(selectedBackpackReward){const p=products.find(x=>String(x.id)===String(selectedBackpackReward.selected_product_id));if(p&&(cart[p.id]||0)>0)reward=p.price;}return Math.min(s,promo+reward)}
+function voucherEligibleSubtotal(){return products.reduce((sum,p)=>sum+(p.voucherEligible===false?0:p.price*(cart[p.id]||0)),0)}
+function isSeasonalActive(p){const now=Date.now();return !!p.seasonal&&now>=Date.parse(p.startsAt)&&now<Date.parse(p.endsAt)}
+function discountNow(){const s=subtotalNow();const eligible=voucherEligibleSubtotal();let promo=appliedPromo?Math.min(eligible,appliedPromo.discount_type==="percent"?Math.floor(eligible*appliedPromo.discount_value/100):Number(appliedPromo.discount_value)):0;let reward=0;if(selectedBackpackReward){const p=products.find(x=>String(x.id)===String(selectedBackpackReward.selected_product_id));if(p&&(cart[p.id]||0)>0)reward=p.price;}return Math.min(s,promo+reward)}
 function resetPromo(message="Kode promo dihapus karena keranjang berubah."){if(appliedPromo){appliedPromo=null;$("#promoFeedback").textContent=message;$("#promoFeedback").className="promo-feedback"}}
 function renderCart(){
   const entries=products.filter(p=>cart[p.id]);

@@ -143,4 +143,18 @@ window.DALBBANG_PRODUCTS = [
     "image": "lilac-halaya.webp",
     "color": "#60456f"
   }
+  ,{
+    "id": "frosty-choco",
+    "name": "Frosty Choco",
+    "price": 20000,
+    "originalPrice": 25000,
+    "desc": "Rich chocolate cookie with refreshing spearmint notes and mint chocolate chips.",
+    "tag": "LIMITED",
+    "image": "frosty-choco.webp",
+    "color": "#6f927d",
+    "seasonal": true,
+    "voucherEligible": false,
+    "startsAt": "2026-12-01T00:00:00+07:00",
+    "endsAt": "2027-01-01T00:00:00+07:00"
+  }
 ];
