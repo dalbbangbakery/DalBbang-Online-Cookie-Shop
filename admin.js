@@ -90,7 +90,7 @@ async function loadProducts(){
    const status=stock===null?"Belum dilacak":stock<=0?"Habis":stock<=threshold?"Menipis":"Aman";
    const statusClass=stock===null?"muted":stock<=0?"red":stock<=threshold?"orange":"green";
    return `<article class="product-row inventory-product" data-inventory-product="${escAdmin(p.id)}">
-    <div class="inventory-product-head"><div><b>${escAdmin(p.name)}</b><small>${money(p.unit_price)} · ${p.active?"Aktif":"Nonaktif"}</small></div><span class="pill ${statusClass}">${status}</span></div>
+    <div class="inventory-product-head"><div><b>${escAdmin(p.name)}</b><small>${money(p.unit_price)} · ${p.active?"Aktif":"Nonaktif"}${p.id==="frosty-choco"?" · Seasonal · Voucher excluded":""}</small></div><span class="pill ${statusClass}">${status}</span></div>
     <div class="inventory-stats"><div><small>Stok tersedia</small><strong>${stock===null?"Tidak dibatasi":stock+" pcs"}</strong></div>
     <label><small>Batas minimum</small><input type="number" min="0" step="1" data-threshold="${escAdmin(p.id)}" value="${threshold}" ${canUpdate?"":"disabled"}></label></div>
     ${canUpdate?`<div class="inventory-actions">
