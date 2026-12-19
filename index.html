@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3.3.0-responsive-1">
-  <link rel="stylesheet" href="final-responsive.css?v=1.0.0">
+  <link rel="stylesheet" href="styles.css?v=20261219-event-spotlight">
+  <link rel="stylesheet" href="final-responsive.css?v=20261219-responsive">
 </head>
 <body>
   <div class="announcement">A little happiness is baking for you ♡</div>
@@ -39,6 +39,11 @@
       </div>
     </section>
     <section class="trust-strip"><span>♡ Made with love</span><i>✦</i><span>Freshly baked</span><i>✦</i><span>Happy little treats</span></section>
+
+    <section class="event-spotlight section-wrap" id="eventSpotlight" aria-label="DalBbang ongoing events" hidden>
+      <div class="event-spotlight-head"><div><p class="eyebrow">WHAT'S HAPPENING</p><h2>DalBbang <em>Events</em></h2></div><div class="event-spotlight-controls"><button type="button" data-event-prev aria-label="Event sebelumnya">‹</button><button type="button" data-event-next aria-label="Event berikutnya">›</button></div></div>
+      <div class="event-spotlight-track" aria-live="polite"></div><div class="event-spotlight-dots" aria-label="Pilih event"></div>
+    </section>
 
     <section class="cookies-section section-wrap" id="cookies">
       <div class="section-heading">
@@ -289,7 +294,7 @@
       <section class="payment-box"><p class="eyebrow">PAYMENT TIME</p><h4>Pilih metode pembayaran</h4>
         <label class="payment-choice"><input type="radio" name="paymentMethod" value="qris" checked><span><b>QRIS</b><small>Scan dan bayar melalui mobile banking atau e-wallet.</small></span></label>
         <label class="payment-choice" id="cashChoice"><input type="radio" name="paymentMethod" value="cash"><span><b>Cash</b><small>Bayar saat self pickup atau delivery lokal.</small></span></label>
-        <div id="qrisPaymentDetails"><p>Scan QRIS resmi DalBbang menggunakan aplikasi pembayaran pilihanmu. Masukkan nominal sesuai total cookies di atas. Ongkir luar kota dikonfirmasi terpisah oleh admin.</p><img id="qrisImage" class="qris-image" src="./assets/qris-dalbbang.webp?v=3.3.5" alt="QRIS resmi DalBbang"><a class="download-qris" href="./assets/qris-dalbbang.webp?v=3.3.5" download="QRIS-DalBbang.webp">↓ Download gambar QRIS</a><p class="payment-whatsapp-note">Setelah membayar, tekan tombol di bawah untuk membuka WhatsApp DalBbang. Lampirkan screenshot bukti pembayaran di chat WhatsApp.</p></div>
+        <div id="qrisPaymentDetails"><p>Scan QRIS resmi DalBbang menggunakan aplikasi pembayaran pilihanmu. Masukkan nominal sesuai total cookies di atas. Ongkir luar kota dikonfirmasi terpisah oleh admin.</p><img id="qrisImage" class="qris-image" src="./assets/qris-dalbbang.webp?v=20261219" alt="QRIS resmi DalBbang"><a class="download-qris" href="./assets/qris-dalbbang.webp?v=20261219" download="QRIS-DalBbang.webp">↓ Download gambar QRIS</a><p class="payment-whatsapp-note">Setelah membayar, tekan tombol di bawah untuk membuka WhatsApp DalBbang. Lampirkan screenshot bukti pembayaran di chat WhatsApp.</p></div>
         <div id="cashPaymentDetails" class="payment-whatsapp-note" hidden>Pesanan cash akan dicatat sebagai Belum Dibayar. Siapkan pembayaran saat pickup atau saat pesanan delivery lokal diterima.</div></section>
       <button class="checkout-button" id="submitOrder" type="submit" disabled>Menunggu QRIS resmi</button>
       <small class="checkout-note" id="checkoutHint">Pesanan akan berstatus menunggu verifikasi admin. Pesanan belum dianggap lunas sebelum pembayaran diperiksa.</small>
@@ -298,6 +303,6 @@
     </form>
   </aside>
   <button class="floating-cart" id="floatingCart" aria-label="Buka keranjang">♡ <span>Basket</span><b id="floatingCartCount">0</b></button>
-  <script src="products.js?v=3.3.0"></script><script src="config.js?v=3.3.0"></script><script src="script.js?v=3.3.5-customer-experience"></script>
+  <script src="products.js?v=3.3.0"></script><script src="config.js?v=3.3.0"></script><script src="script.js?v=20261219-event-spotlight"></script>
 </body>
 </html>

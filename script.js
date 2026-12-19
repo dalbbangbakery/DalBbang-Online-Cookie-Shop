@@ -719,7 +719,8 @@ function renderSeasonalProducts(){
   const featured=products.filter(p=>isSeasonalActive(p)&&p.active!==false);
   el.innerHTML=featured.map(p=>{
     const qty=cart[p.id]||0,soldOut=p.stock===0,atLimit=Number.isInteger(p.stock)&&qty>=p.stock;
-    return `<article class="product-card seasonal-card" style="--product-accent:${p.color}"><div class="product-image-wrap"><img class="product-image" src="./assets/products/${p.image}" alt="${p.name}" loading="lazy"><span class="product-tag seasonal-limited-label">LIMITED</span></div><div class="product-info"><div class="product-title-row"><h3>${p.name}</h3><div class="seasonal-price-stack"><span class="seasonal-old-price">${money(p.originalPrice)}</span><span class="seasonal-new-price">${money(p.price)}</span></div></div><p>${p.desc}</p><small class="stock-note">Limited · December 2026</small>${qty?`<div class="product-qty"><button data-product-qty="${p.id}" data-change="-1">−</button><b>${qty}</b><button data-product-qty="${p.id}" data-change="1" ${atLimit?"disabled":""}>＋</button></div>`:`<button class="add-button" data-add="${p.id}" ${soldOut?"disabled":""}><span>＋</span> ${soldOut?"Sold out":"Add to cart"}</button>`}</div></article>`;
+    const stockLabel=p.stock===null||p.stock===undefined?"Stok sedang diperbarui":soldOut?"Sold out":"Sisa stok: "+p.stock+" pcs";
+    return `<article class="product-card seasonal-card" style="--product-accent:${p.color}"><div class="product-image-wrap"><img class="product-image" src="./assets/products/${p.image}" alt="${p.name}" loading="lazy"><span class="product-tag seasonal-limited-label">LIMITED</span></div><div class="product-info"><div class="product-title-row"><h3>${p.name}</h3><div class="seasonal-price-stack"><span class="seasonal-old-price">${money(p.originalPrice)}</span><span class="seasonal-new-price">${money(p.price)}</span></div></div><p>${p.desc}</p><small class="stock-note ${soldOut?"sold-out":""}">${stockLabel}</small>${qty?`<div class="product-qty"><button data-product-qty="${p.id}" data-change="-1">−</button><b>${qty}</b><button data-product-qty="${p.id}" data-change="1" ${atLimit?"disabled":""}>＋</button></div>`:`<button class="add-button" data-add="${p.id}" ${soldOut?"disabled":""}><span>＋</span> ${soldOut?"Sold out":"Add to cart"}</button>`}</div></article>`;
   }).join("");
   const section=$("#seasonal-collection");if(section)section.hidden=featured.length===0;
 }
@@ -757,7 +758,7 @@ function closeCart(){
 }
 function setPromoFeedback(text,kind=""){const el=$("#promoFeedback");el.textContent=text;el.className="promo-feedback"+(kind?" "+kind:"")}
 function changeQty(id,delta){const p=products.find(x=>x.id===id);const next=(cart[id]||0)+delta;if(delta>0&&p&&Number.isInteger(p.stock)&&next>p.stock)return;cart[id]=next;if(cart[id]<=0){delete cart[id];if(selectedBackpackReward&&String(selectedBackpackReward.selected_product_id)===String(id)){selectedBackpackReward=null;selectedBackpackRewardId=null;}}resetPromo();renderProducts();renderCart();saveCheckoutState()}
-grid.addEventListener("click",e=>{const add=e.target.closest("[data-add]");if(add){changeQty(add.dataset.add,1);return}const qty=e.target.closest("[data-product-qty]");if(qty)changeQty(qty.dataset.productQty,Number(qty.dataset.change))});
+[grid,$("#seasonalProductGrid")].filter(Boolean).forEach(productGrid=>productGrid.addEventListener("click",e=>{const add=e.target.closest("[data-add]");if(add){changeQty(add.dataset.add,1);return}const qty=e.target.closest("[data-product-qty]");if(qty)changeQty(qty.dataset.productQty,Number(qty.dataset.change))}));
 cartItemsEl.addEventListener("click",e=>{const b=e.target.closest("[data-qty]");if(b)changeQty(b.dataset.qty,Number(b.dataset.change))});
 $("#filters").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;$("#filters").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));renderProducts()});
 $("#productSearch").addEventListener("input",renderProducts);
@@ -963,3 +964,19 @@ restoreOAuthSession();
 if(!supabaseReady())setPromoFeedback("Promo code akan aktif setelah database Supabase disambungkan.");renderProducts();renderCart();populateMoonShopCookieOptions();updateFulfillmentFields();loadInventory();loadHomepageCommunityWall();
 
 document.addEventListener('DOMContentLoaded',loadApprovedProductReviewSummaries);
+
+
+// DalBbang Event Spotlight: public events are managed from the Owner dashboard.
+(async function initEventSpotlight(){
+ const wrap=document.querySelector("#eventSpotlight");if(!wrap)return;
+ try{const now=new Date().toISOString();const url=config.supabaseUrl.replace(/\/$/,"")+"/rest/v1/site_events?select=id,title,description,image_url,link_url,sort_order&active=eq.true&starts_at=lte."+encodeURIComponent(now)+"&or=(ends_at.is.null,ends_at.gt."+encodeURIComponent(now)+")&order=sort_order.asc,created_at.desc&limit=10";
+ const res=await fetch(url,{headers:{apikey:config.supabaseAnonKey,Authorization:"Bearer "+config.supabaseAnonKey}});if(!res.ok)throw new Error("Event list unavailable");const events=await res.json();if(!Array.isArray(events)||!events.length){wrap.hidden=true;return;}
+ let index=0,timer=null;const track=wrap.querySelector(".event-spotlight-track"),dots=wrap.querySelector(".event-spotlight-dots");
+ track.innerHTML=events.map(ev=>`<article class="event-slide" data-event-slide><div class="event-slide-copy"><span class="event-kicker">DALBBANG EVENT SPOTLIGHT</span><h3>${escapeHtml(ev.title)}</h3><p>${escapeHtml(ev.description||"")}</p>${ev.link_url?`<a href="${safeEventUrl(ev.link_url)}" target="_blank" rel="noopener">Lihat event ↗</a>`:""}</div>${ev.image_url?`<img src="${safeEventUrl(ev.image_url)}" alt="${escapeHtml(ev.title)}" loading="lazy">`:""}</article>`).join("");
+ dots.innerHTML=events.map((_,i)=>`<button type="button" aria-label="Event ${i+1}" data-event-dot="${i}"></button>`).join("");
+ const slides=[...track.children],dotButtons=[...dots.children];function show(n){index=(n+events.length)%events.length;slides.forEach((el,i)=>el.classList.toggle("is-active",i===index));dotButtons.forEach((el,i)=>el.classList.toggle("is-active",i===index));}function restart(){clearInterval(timer);if(events.length>1)timer=setInterval(()=>show(index+1),5500)}
+ dots.addEventListener("click",e=>{const b=e.target.closest("[data-event-dot]");if(!b)return;show(Number(b.dataset.eventDot));restart()});wrap.querySelector("[data-event-prev]").addEventListener("click",()=>{show(index-1);restart()});wrap.querySelector("[data-event-next]").addEventListener("click",()=>{show(index+1);restart()});wrap.addEventListener("mouseenter",()=>clearInterval(timer));wrap.addEventListener("mouseleave",restart);show(0);restart();wrap.hidden=false;
+ }catch(err){console.warn("DalBbang event spotlight could not load",err);wrap.hidden=true;}
+})();
+function escapeHtml(value){return String(value??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[c]));}
+function safeEventUrl(value){try{const u=new URL(value,location.href);return ["http:","https:"].includes(u.protocol)?u.href:"#";}catch{return "#";}}

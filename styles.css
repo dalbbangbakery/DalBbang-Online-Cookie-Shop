@@ -688,3 +688,31 @@ button, .primary-button, .checkout-button, .add-button, .filter-chip { touch-act
 .seasonal-new-price{font-weight:800;color:#365e43}
 .seasonal-limited-label{display:inline-flex;background:#314f3d;color:white;border-radius:4px;padding:4px 8px;font-size:.65rem;font-weight:800;letter-spacing:.08em}
 @media(max-width:600px){.seasonal-heading{align-items:flex-start;flex-direction:column}.seasonal-period{font-size:.65rem}}
+
+
+/* DalBbang Event Spotlight */
+.event-spotlight{padding-top:22px;padding-bottom:26px}
+.event-spotlight[hidden]{display:none!important}
+.event-spotlight-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.event-spotlight-head h2{font:clamp(20px,2.6vw,28px) 'Jua',sans-serif;color:var(--brown);margin:0}
+.event-spotlight-head h2 em{font-style:normal;color:#789982}
+.event-spotlight-head .eyebrow{margin:0 0 3px}
+.event-spotlight-controls{display:flex;gap:7px}
+.event-spotlight-controls button{width:34px;height:34px;border:1px solid #dfcfb8;border-radius:50%;background:#fffaf2;color:var(--brown);font-size:22px;cursor:pointer}
+.event-spotlight-track{position:relative;min-height:150px;border:1px solid #e5d7c4;border-radius:18px;overflow:hidden;background:linear-gradient(110deg,#fff9ee,#f0f6ed)}
+.event-slide{display:none;min-height:150px;align-items:center;justify-content:space-between;gap:20px;padding:20px clamp(18px,4vw,34px)}
+.event-slide.is-active{display:flex;animation:eventFade .35s ease}
+.event-slide-copy{min-width:0;max-width:680px}
+.event-kicker{font-size:9px;letter-spacing:1.7px;font-weight:900;color:#789982}
+.event-slide h3{font:clamp(20px,3vw,29px) 'Jua',sans-serif;color:var(--brown);margin:5px 0}
+.event-slide p{font-size:12px;line-height:1.55;color:#806b4e;margin:0 0 8px}
+.event-slide a{font-size:11px;font-weight:900;color:#54745e;text-decoration:none}
+.event-slide img{width:clamp(110px,22vw,220px);height:112px;object-fit:cover;border-radius:12px;border:1px solid #e5d7c4;flex:0 0 auto}
+.event-spotlight-dots{display:flex;justify-content:center;gap:6px;padding-top:9px}
+.event-spotlight-dots button{width:7px;height:7px;border:0;border-radius:9px;background:#d6c7b3;padding:0;cursor:pointer}
+.event-spotlight-dots button.is-active{width:20px;background:#789982}
+@keyframes eventFade{from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:none}}
+.seasonal-card .stock-note{font-size:11px;font-weight:900}
+@media(min-width:761px){.payment-box .qris-image{display:block!important;width:min(100%,360px)!important;max-width:360px!important;height:auto!important;max-height:none!important;min-height:220px;object-fit:contain!important;visibility:visible!important;opacity:1!important}.payment-box #qrisPaymentDetails:not([hidden]) .qris-image{display:block!important}}
+@media(max-width:600px){.event-spotlight{padding:16px 16px 22px}.event-slide{min-height:130px;padding:15px;gap:12px}.event-slide img{width:96px;height:96px}.event-slide p{font-size:11px}.event-spotlight-head{margin-bottom:9px}}
+@media(min-width:601px) and (max-width:900px){.event-slide img{width:145px;height:105px}}

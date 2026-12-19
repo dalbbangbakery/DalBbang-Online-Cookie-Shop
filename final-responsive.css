@@ -174,3 +174,18 @@ button, [role="button"], input[type="button"], input[type="submit"], input[type=
     padding-bottom: max(16px, var(--dbb-safe-bottom));
   }
 }
+
+/* Final desktop QRIS visibility override: loaded after all component styles */
+@media (min-width: 761px) {
+  .payment-box #qrisPaymentDetails:not([hidden]) > #qrisImage.qris-image {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: min(100%, 360px) !important;
+    max-width: 360px !important;
+    height: auto !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    margin: 12px auto !important;
+  }
+}

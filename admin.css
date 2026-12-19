@@ -142,3 +142,5 @@ button.danger{background:#9f3d35;color:#fff;border:1px solid #9f3d35}button.dang
 .gift-history-card{margin-bottom:10px}
 .gift-history-product{margin:10px 0;color:#63350f}
 @media(max-width:760px){.gift-layout{grid-template-columns:1fr}.gift-form,.gift-history-panel{padding:15px}.gift-inline-fields{grid-template-columns:95px minmax(0,1fr)}}
+
+#eventsTab .voucher-form{margin:14px 0 22px}#eventsTab .voucher-form label{min-width:0}#eventsTab .voucher-form input[type=url]{width:100%;min-width:0}#eventsTab .message{grid-column:1/-1}
