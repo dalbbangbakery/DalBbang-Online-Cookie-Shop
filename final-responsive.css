@@ -222,3 +222,32 @@ button, [role="button"], input[type="button"], input[type="submit"], input[type=
     display: none !important;
   }
 }
+
+
+/* QRIS/Cash panel state: explicit hidden handling for every viewport. */
+.payment-box #qrisPaymentDetails[hidden],
+.payment-box #cashPaymentDetails[hidden] {
+  display: none !important;
+}
+.payment-box #qrisPaymentDetails:not([hidden]) {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.payment-box #cashPaymentDetails:not([hidden]) {
+  display: block !important;
+}
+.payment-box #qrisPaymentDetails:not([hidden]) #qrisImage {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  width: min(100%, 360px) !important;
+  max-width: 360px !important;
+  height: auto !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  margin: 12px auto !important;
+}
