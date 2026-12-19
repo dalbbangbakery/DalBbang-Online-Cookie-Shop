@@ -222,7 +222,7 @@ async function loadModuleAccess(){
 function switchManagementTab(tab){
  if(adminProfile?.role!=="owner"&&modulePermissionMap[tab]&&!moduleAccess[tab]){showMessage("Akun Staff belum memiliki permission untuk modul ini.","error");const fallback=Object.keys(modulePermissionMap).find(k=>moduleAccess[k])||"overview";$("#managementSelect").value=fallback;tab=fallback;}
  if(tab==="gifts"&&adminProfile?.role!=="owner"){showMessage("Hanya Owner yang dapat mengirim gift.","error");$("#managementSelect").value="overview";tab="overview";} if(tab==="events"&&adminProfile?.role!=="owner"){showMessage("Hanya Owner yang dapat mengelola Event Spotlight.","error");$("#managementSelect").value="overview";tab="overview";} if(tab==="staff"&&adminProfile?.role!=="owner"){showMessage("Hanya Owner yang dapat mengakses Staff & Permissions.","error");$("#managementSelect").value="overview";tab="overview";}
- ["overview","orders","stock","vouchers","members","recap","community","reviews","moonshop","mail","gifts","staff"].forEach(name=>{const panel=$("#"+name+"Tab");if(panel)panel.hidden=tab!==name;});
+ ["overview","orders","stock","vouchers","members","recap","community","reviews","moonshop","mail","gifts","staff","events"].forEach(name=>{const panel=$("#"+name+"Tab");if(panel)panel.hidden=tab!==name;});
  if(tab==="recap")loadRecap();
  if(tab==="community")loadCommunityModeration();
  if(tab==="reviews")loadProductReviews();

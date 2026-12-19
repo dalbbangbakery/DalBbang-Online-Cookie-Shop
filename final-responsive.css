@@ -189,3 +189,36 @@ button, [role="button"], input[type="button"], input[type="submit"], input[type=
     margin: 12px auto !important;
   }
 }
+
+
+/* DalBbang desktop QRIS visibility hotfix (loaded after styles.css). */
+@media (min-width: 761px) {
+  .payment-box #qrisPaymentDetails:not([hidden]) {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .payment-box #qrisPaymentDetails:not([hidden]) #qrisImage.qris-image {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: min(100%, 360px) !important;
+    max-width: 360px !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 220px !important;
+    object-fit: contain !important;
+    margin: 14px auto !important;
+  }
+  .payment-box #qrisPaymentDetails:not([hidden]) .download-qris,
+  .payment-box #qrisPaymentDetails:not([hidden]) .payment-whatsapp-note {
+    display: block !important;
+    visibility: visible !important;
+  }
+  .payment-box #qrisPaymentDetails[hidden] {
+    display: none !important;
+  }
+}
