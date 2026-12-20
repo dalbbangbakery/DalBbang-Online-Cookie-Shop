@@ -1,0 +1,18 @@
+{
+  "source_archive": "DalBbang-Online-Cookie-Shop-main.zip",
+  "source_file_count": 166,
+  "source_uncompressed_bytes": 36462776,
+  "actions": [
+    "Kept root website HTML/CSS/JS/config files byte-for-byte, except README.md rewritten for the new layout.",
+    "Moved root SQL files into docs/migrations without changing their contents.",
+    "Moved Markdown guides into docs/guides and changelogs into docs/changelogs.",
+    "Removed the obsolete current/ snapshot code/assets from the deploy tree; retained its unique README and seasonal SQL as clearly marked historical archive references.",
+    "Removed two nested ZIP archives from the repository package.",
+    "Moved four unreferenced PNG master assets into docs/brand-source-assets instead of deleting them.",
+    "Removed the one-byte assets/Events placeholder file.",
+    "Moved build_v2.py into tools/ because GitHub Pages does not execute it."
+  ],
+  "sql_migrations_moved": 40,
+  "markdown_files_moved": 41,
+  "root_active_files_preserved": true
+}
